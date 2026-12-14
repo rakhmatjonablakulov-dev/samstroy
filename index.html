@@ -117,6 +117,14 @@
       margin: 8px 0 6px;
     }
 
+    .manual-line-total {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1d4ed8;
+      line-height: 1.3;
+    }
+
     .manual-subhead {
       font-size: 12px;
       font-weight: 800;
@@ -194,7 +202,8 @@
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 9px 10px;
+      flex-wrap: wrap;
     }
 
     .room-name-wrap {
@@ -202,7 +211,7 @@
       align-items: center;
       gap: 8px;
       flex: 1;
-      min-width: 0;
+      min-width: 130px;
     }
 
     .room-dot {
@@ -217,6 +226,40 @@
       font-size: 14px;
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .room-dims-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .room-dim-input {
+      width: 58px !important;
+      padding: 5px 6px !important;
+      font-size: 13px !important;
+      font-weight: 800;
+      text-align: right;
+      border-radius: 8px !important;
+      background: #fff !important;
+    }
+
+    .room-dim-sep {
+      font-size: 12px;
+      font-weight: 800;
+      color: #64748b;
+    }
+
+    .room-area-badge {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      padding: 4px 7px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
       white-space: nowrap;
     }
 
@@ -285,14 +328,32 @@
       cursor: pointer;
     }
 
+    .add-room-box {
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+    }
+
     .add-row {
       display: flex;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .add-row-dim {
+      width: 78px !important;
+      flex-shrink: 0;
+      text-align: right;
+      padding: 8px 8px !important;
+      font-size: 14px !important;
     }
 
     .add-btn {
       padding: 0 15px;
+      height: 38px;
       border: none;
       border-radius: 11px;
       background: linear-gradient(135deg, #2563eb, #7c3aed);
@@ -542,9 +603,10 @@
 
       .lang-bar,
       .manual-box,
-      .add-row,
+      .add-room-box,
       .add-mat-btn,
       .custom-mat-form,
+      .room-dim-input,
       .qty-btn,
       .del-btn,
       .secondary-actions,
@@ -588,39 +650,45 @@
     <p id="heroSubtitle">Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
   </div>
 
-  <!-- СВОРАЧИВАЕМЫЙ БЛОК РУЧНЫХ ЦЕН (БЕЗ API) -->
-  <details class="manual-box" id="manualPricesBox">
+  <!-- СВОРАЧИВАЕМЫЙ БЛОК РУЧНЫХ ЦЕН И ПАРАМЕТРОВ ПРОРАБА -->
+  <details class="manual-box" id="manualPricesBox" open>
     <summary>
-      <span id="manualSummaryText">⚙️ Ручные цены (быстрый тест без API)</span>
+      <span id="manualSummaryText">⚙️ Ручные цены и параметры прораба</span>
       <span>▼</span>
     </summary>
     <p class="manual-hint" id="manualHintText">
-      Измените цены ниже — смета пересчитается моментально без обращения к серверу.
+      Введите цену за единицу — ниже каждого поля сразу показан объём и итог по этой графе.
     </p>
     <div class="grid-2">
       <div>
         <label id="lblMBrick">Кирпич (1 шт)</label>
         <input type="number" id="mBrickPrice" min="0" step="1" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mBrickTotal"></div>
       </div>
       <div>
         <label id="lblMCement">Цемент (1 мешок)</label>
         <input type="number" id="mCementPrice" min="0" step="10" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mCementTotal"></div>
       </div>
       <div>
         <label id="lblMRebar">Арматура (1 кг)</label>
         <input type="number" id="mRebarPrice" min="0" step="1" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mRebarTotal"></div>
       </div>
       <div>
         <label id="lblMSand">Песок и щебень (1 м³)</label>
         <input type="number" id="mSandPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mSandTotal"></div>
       </div>
       <div>
         <label id="lblMRoof">Металлочерепица (1 м²)</label>
         <input type="number" id="mRoofPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mRoofTotal"></div>
       </div>
       <div>
         <label id="lblMFinish">Отделка «Стандарт» (1 м²)</label>
         <input type="number" id="mFinishPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mFinishTotal"></div>
       </div>
     </div>
 
@@ -629,23 +697,55 @@
       <div>
         <label id="lblMLaborFound">Фундамент (1 м²)</label>
         <input type="number" id="mLaborFoundPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mLaborFoundTotal"></div>
       </div>
       <div>
         <label id="lblMLaborWall">Стены (1 м²)</label>
         <input type="number" id="mLaborWallPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mLaborWallTotal"></div>
       </div>
       <div>
         <label id="lblMLaborRoof">Кровля (1 м²)</label>
         <input type="number" id="mLaborRoofPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mLaborRoofTotal"></div>
       </div>
       <div>
         <label id="lblMLaborFinish">Отделка (1 м²)</label>
         <input type="number" id="mLaborFinishPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <div class="manual-line-total" id="mLaborFinishTotal"></div>
+      </div>
+    </div>
+
+    <div class="manual-subhead" id="manualDimSubhead">📐 Параметры дома и отступов прораба</div>
+    <div class="grid-2">
+      <div>
+        <label id="lblFloorHeight">Высота этажа (м)</label>
+        <input type="number" id="floorHeightInput" min="2.2" max="5.0" step="0.1" value="2.9" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblWallThickness">Толщина стен (м)</label>
+        <input type="number" id="wallThicknessInput" min="0.15" max="0.8" step="0.05" value="0.38" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblSetbackFront">Отступ спереди (м)</label>
+        <input type="number" id="setbackFrontInput" min="0" max="30" step="0.5" value="3.0" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblSetbackBack">Отступ сзади (м)</label>
+        <input type="number" id="setbackBackInput" min="0" max="30" step="0.5" value="2.0" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblSetbackLeft">Отступ слева (м)</label>
+        <input type="number" id="setbackLeftInput" min="0" max="30" step="0.5" value="1.5" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblSetbackRight">Отступ справа (м)</label>
+        <input type="number" id="setbackRightInput" min="0" max="30" step="0.5" value="1.5" oninput="applyBuilderParams()" />
       </div>
     </div>
 
     <div class="manual-actions">
-      <button type="button" class="btn-reset" id="btnResetPrices" onclick="resetManualPrices()">🔄 Сбросить цены</button>
+      <button type="button" class="btn-reset" id="btnResetPrices" onclick="resetManualPrices()">🔄 Сбросить цены и размеры</button>
     </div>
   </details>
 
@@ -742,18 +842,23 @@
     <div class="room-list" id="customMatList"></div>
   </div>
 
-  <!-- 2. КОЛИЧЕСТВО И СОСТАВ КОМНАТ -->
+  <!-- 2. ДЛИНА, ШИРИНА (м), АВТОПЛОЩАДЬ (м²) И КОЛИЧЕСТВО КОМНАТ -->
   <div class="card">
-    <div class="card-title" id="secRooms">🛋️ Количество и список комнат заказчика</div>
+    <div class="card-title" id="secRooms">🛋️ Длина и ширина комнат (авто м²) и количество</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
-      Меняйте количество каждой комнаты кнопками <b>+ / −</b> или добавьте свою комнату. Площадь дома подстраивается под выбранные комнаты, этажность и участок.
+      Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — площадь в <b>м²</b> посчитается автоматически. Количество меняйте кнопками <b>+ / −</b>.
     </div>
 
     <div class="room-list" id="roomList"></div>
 
-    <div class="add-row">
+    <div class="add-room-box">
       <input type="text" id="newRoomName" />
-      <button type="button" class="add-btn" id="btnAddRoom" onclick="addRoom()">+ Добавить</button>
+      <div class="add-row">
+        <input type="number" id="newRoomLen" class="add-row-dim" min="1" max="30" step="0.1" value="4.0" title="Длина, м" />
+        <span class="room-dim-sep">×</span>
+        <input type="number" id="newRoomWid" class="add-row-dim" min="1" max="30" step="0.1" value="3.5" title="Ширина, м" />
+        <button type="button" class="add-btn" id="btnAddRoom" onclick="addRoom()">+ Добавить</button>
+      </div>
     </div>
   </div>
 
@@ -866,6 +971,15 @@
     let ownerCompanyName = "";
     let ownerPhone = "";
 
+    const BUILDER_PARAMS = {
+      floorHeight: 2.9,
+      wallThickness: 0.38,
+      setbackFront: 3.0,
+      setbackBack: 2.0,
+      setbackLeft: 1.5,
+      setbackRight: 1.5
+    };
+
     const I18N = {
       ru: {
         htmlLang: "ru",
@@ -874,8 +988,8 @@
         heroTitleOwner: (name) => `Расчёт дома — ${name}`,
         heroSubDefault: "Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу",
         heroSubOwner: (phone) => `Телефон: ${phone}. Меняйте участок, этажность, комнаты и материалы — смета пересчитается сразу`,
-        manualSummary: "⚙️ Ручные цены (быстрый тест без API)",
-        manualHint: "Измените цены ниже — смета пересчитается моментально без обращения к серверу.",
+        manualSummary: "⚙️ Ручные цены и параметры прораба",
+        manualHint: "Введите цену за единицу — ниже каждого поля сразу показан объём и итог по этой графе.",
         mBrick: "Кирпич (1 шт)",
         mCement: "Цемент (1 мешок)",
         mRebar: "Арматура (1 кг)",
@@ -887,15 +1001,20 @@
         mLaborWall: "Стены (1 м²)",
         mLaborRoof: "Кровля (1 м²)",
         mLaborFinish: "Отделка (1 м²)",
-        btnReset: "🔄 Сбросить цены",
+        manualDimSubhead: "📐 Параметры дома и отступов прораба",
+        lblFloorHeight: "Высота этажа (м)",
+        lblWallThickness: "Толщина стен (м)",
+        lblSetbackFront: "Отступ спереди (м)",
+        lblSetbackBack: "Отступ сзади (м)",
+        lblSetbackLeft: "Отступ слева (м)",
+        lblSetbackRight: "Отступ справа (м)",
+        lineTotalFmt: (qtyText, sumText) => `${qtyText} → Итого: ${sumText}`,
+        btnReset: "🔄 Сбросить цены и размеры",
         secPlotMat: "📐 Размер участка, этажность и материалы",
         plotW: "Ширина участка (м)",
         plotL: "Длина участка (м)",
         floors: "Этажность дома",
-        floorsOptions: {
-          1: "1 этаж",
-          2: "2 этажа"
-        },
+        floorsOptions: { 1: "1 этаж", 2: "2 этажа" },
         floorShort: (f) => `${f} эт.`,
         floorPlanTag: (f) => `ПЛАН • ${f} ЭТ. • М 1:100`,
         wallMat: "Материал стен",
@@ -904,8 +1023,8 @@
         finishMat: "Отделка",
         cur: "Валюта",
         walls: {
-          brick: "Красный кирпич (0.38 м)",
-          gasblock: "Газоблок D500 (0.30 м)",
+          brick: "Красный кирпич",
+          gasblock: "Газоблок D500",
           cinderblock: "Пескоблок / шлакоблок"
         },
         roofs: {
@@ -913,14 +1032,8 @@
           corrugated: "Профнастил",
           soft_roof: "Мягкая черепица"
         },
-        founds: {
-          strip: "Ленточный монолитный",
-          slab: "Монолитная плита"
-        },
-        finishes: {
-          standard: "Стандарт",
-          comfort: "Комфорт"
-        },
+        founds: { strip: "Ленточный монолитный", slab: "Монолитная плита" },
+        finishes: { standard: "Стандарт", comfort: "Комфорт" },
         secCustomMat: "➕ Добавить свои стройматериалы",
         customMatHint: "Укажите название материала, количество и цену за единицу — позиция сразу добавится в смету.",
         lblCustomMatName: "Название материала",
@@ -931,8 +1044,8 @@
         btnAddCustomMat: "+ Добавить материал",
         missingCustomMatAlert: "Введите название материала, количество > 0 и цену!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Количество и список комнат заказчика",
-        roomsHint: "Меняйте количество каждой комнаты кнопками <b>+ / −</b> или добавьте свою комнату. Площадь дома подстраивается под выбранные комнаты, этажность и участок.",
+        secRooms: "🛋️ Длина и ширина комнат (авто м²) и количество",
+        roomsHint: "Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — площадь в <b>м²</b> посчитается автоматически. Количество меняйте кнопками <b>+ / −</b>.",
         newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Кабинет)",
         btnAddRoom: "+ Добавить",
         secPlan: "📐 Архитектурный чертёж плана и участка",
@@ -1026,8 +1139,8 @@
         heroTitleOwner: (name) => `Uy hisob-kitobi — ${name}`,
         heroSubDefault: "Yer maydoni, qavatlar soni, xonalar va qurilish materiallarini oʻzgartiring — chizma va smeta darhol yangilanadi",
         heroSubOwner: (phone) => `Telefon: ${phone}. Maydon, qavatlar, xonalar va materiallarni oʻzgartiring — smeta darhol yangilanadi`,
-        manualSummary: "⚙️ Qoʻlda narxlar (API'siz tezkor test)",
-        manualHint: "Narxlarni oʻzgartiring — smeta serverga murojaat qilmasdan darhol hisoblanadi.",
+        manualSummary: "⚙️ Qoʻlda narxlar va prorab parametrlari",
+        manualHint: "Birlik narxini kiriting — har bir maydon ostida hajm va shu band boʻyicha jami koʻrsatiladi.",
         mBrick: "Gʻisht (1 dona)",
         mCement: "Sement (1 qop)",
         mRebar: "Armatura (1 kg)",
@@ -1039,15 +1152,20 @@
         mLaborWall: "Devorlar (1 m²)",
         mLaborRoof: "Tom yopish (1 m²)",
         mLaborFinish: "Pardozlash (1 m²)",
-        btnReset: "🔄 Narxlarni tiklash",
+        manualDimSubhead: "📐 Uy va chegaradan masofa parametrlari",
+        lblFloorHeight: "Qavat balandligi (m)",
+        lblWallThickness: "Devor qalinligi (m)",
+        lblSetbackFront: "Old tomondan masofa (m)",
+        lblSetbackBack: "Orqa tomondan masofa (m)",
+        lblSetbackLeft: "Chap tomondan masofa (m)",
+        lblSetbackRight: "Oʻng tomondan masofa (m)",
+        lineTotalFmt: (qtyText, sumText) => `${qtyText} → Jami: ${sumText}`,
+        btnReset: "🔄 Narx va oʻlchamlarni tiklash",
         secPlotMat: "📐 Yer maydoni, qavatlar va materiallar",
         plotW: "Yer kengligi (m)",
         plotL: "Yer uzunligi (m)",
         floors: "Uy qavatliligi",
-        floorsOptions: {
-          1: "1 qavat",
-          2: "2 qavat"
-        },
+        floorsOptions: { 1: "1 qavat", 2: "2 qavat" },
         floorShort: (f) => `${f} qavat`,
         floorPlanTag: (f) => `REJA • ${f} QAVAT • M 1:100`,
         wallMat: "Devor materiali",
@@ -1056,8 +1174,8 @@
         finishMat: "Pardozlash",
         cur: "Valyuta",
         walls: {
-          brick: "Qizil gʻisht (0.38 m)",
-          gasblock: "Gazoblok D500 (0.30 m)",
+          brick: "Qizil gʻisht",
+          gasblock: "Gazoblok D500",
           cinderblock: "Shlakoblok / qumblok"
         },
         roofs: {
@@ -1065,14 +1183,8 @@
           corrugated: "Profnastil",
           soft_roof: "Yumshoq cherepitsa"
         },
-        founds: {
-          strip: "Lentali monolit",
-          slab: "Monolit plita"
-        },
-        finishes: {
-          standard: "Standart",
-          comfort: "Komfort"
-        },
+        founds: { strip: "Lentali monolit", slab: "Monolit plita" },
+        finishes: { standard: "Standart", comfort: "Komfort" },
         secCustomMat: "➕ Oʻz qurilish materiallarini qoʻshish",
         customMatHint: "Material nomi, miqdori va birligi narxini kiriting — darhol smetaga qoʻshiladi.",
         lblCustomMatName: "Material nomi",
@@ -1083,8 +1195,8 @@
         btnAddCustomMat: "+ Material qoʻshish",
         missingCustomMatAlert: "Material nomi, miqdori (>0) va narxini kiriting!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Buyurtmachi xonalari soni va roʻyxati",
-        roomsHint: "Har bir xona sonini <b>+ / −</b> tugmalari bilan oʻzgartiring yoki oʻz xonangizni qoʻshing. Uy maydoni xonalar, qavatlar va yerga moslashadi.",
+        secRooms: "🛋️ Xonalar uzunligi va kengligi (avto m²) hamda soni",
+        roomsHint: "Har bir xona <b>uzunligi (m)</b> va <b>kengligini (m)</b> kiriting — maydon <b>m²</b> avtomatik hisoblanadi. Soni <b>+ / −</b> tugmalari bilan.",
         newRoomPlaceholder: "Xona nomi (masalan: Garderob, Ish xonasi)",
         btnAddRoom: "+ Qoʻshish",
         secPlan: "📐 Arxitektura chizmasi: reja va yer",
@@ -1178,8 +1290,8 @@
         heroTitleOwner: (name) => `House Estimate — ${name}`,
         heroSubDefault: "Change plot size, floor count, room count, and materials — blueprint and estimate update instantly",
         heroSubOwner: (phone) => `Phone: ${phone}. Change plot size, floors, rooms, and materials — estimate updates instantly`,
-        manualSummary: "⚙️ Manual prices (quick test without API)",
-        manualHint: "Edit prices below — the estimate recalculates immediately without calling the server.",
+        manualSummary: "⚙️ Manual prices & foreman parameters",
+        manualHint: "Enter unit price — each field shows quantity and subtotal for that line below.",
         mBrick: "Brick (1 pc)",
         mCement: "Cement (1 bag)",
         mRebar: "Rebar (1 kg)",
@@ -1191,15 +1303,20 @@
         mLaborWall: "Walls (1 m²)",
         mLaborRoof: "Roofing (1 m²)",
         mLaborFinish: "Finishing (1 m²)",
-        btnReset: "🔄 Reset prices",
+        manualDimSubhead: "📐 House & boundary setback parameters",
+        lblFloorHeight: "Floor height (m)",
+        lblWallThickness: "Wall thickness (m)",
+        lblSetbackFront: "Front setback (m)",
+        lblSetbackBack: "Rear setback (m)",
+        lblSetbackLeft: "Left setback (m)",
+        lblSetbackRight: "Right setback (m)",
+        lineTotalFmt: (qtyText, sumText) => `${qtyText} → Subtotal: ${sumText}`,
+        btnReset: "🔄 Reset prices & sizes",
         secPlotMat: "📐 Plot size, floors & materials",
         plotW: "Plot width (m)",
         plotL: "Plot length (m)",
         floors: "Number of floors",
-        floorsOptions: {
-          1: "1 floor",
-          2: "2 floors"
-        },
+        floorsOptions: { 1: "1 floor", 2: "2 floors" },
         floorShort: (f) => `${f} fl.`,
         floorPlanTag: (f) => `PLAN • ${f} FL. • SCALE 1:100`,
         wallMat: "Wall material",
@@ -1208,8 +1325,8 @@
         finishMat: "Finishing",
         cur: "Currency",
         walls: {
-          brick: "Red brick (0.38 m)",
-          gasblock: "Aerated block D500 (0.30 m)",
+          brick: "Red brick",
+          gasblock: "Aerated block D500",
           cinderblock: "Concrete / cinder block"
         },
         roofs: {
@@ -1217,14 +1334,8 @@
           corrugated: "Corrugated sheet",
           soft_roof: "Bitumen shingle"
         },
-        founds: {
-          strip: "Strip foundation",
-          slab: "Concrete slab"
-        },
-        finishes: {
-          standard: "Standard",
-          comfort: "Comfort"
-        },
+        founds: { strip: "Strip foundation", slab: "Concrete slab" },
+        finishes: { standard: "Standard", comfort: "Comfort" },
         secCustomMat: "➕ Add custom building materials",
         customMatHint: "Enter material name, quantity, and unit price — it will immediately appear in the estimate.",
         lblCustomMatName: "Material name",
@@ -1235,8 +1346,8 @@
         btnAddCustomMat: "+ Add material",
         missingCustomMatAlert: "Enter material name, quantity (>0), and price!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Client rooms count & list",
-        roomsHint: "Adjust room quantities with <b>+ / −</b> buttons or add a custom room. House footprint adapts to selected rooms, floors, and plot.",
+        secRooms: "🛋️ Room length & width (auto m²) & count",
+        roomsHint: "Enter <b>length (m)</b> and <b>width (m)</b> for each room — area in <b>m²</b> calculates automatically. Adjust count with <b>+ / −</b>.",
         newRoomPlaceholder: "Room name (e.g.: Dressing room, Study)",
         btnAddRoom: "+ Add",
         secPlan: "📐 Architectural floor & plot blueprint",
@@ -1369,14 +1480,20 @@
     let nextCustomMatId = 1;
 
     let rooms = [
-      { id: 1, key: "living", count: 1, areaPerOne: 22, color: "#2563eb", customName: "", customDesc: "" },
-      { id: 2, key: "bedroom", count: 1, areaPerOne: 15, color: "#7c3aed", customName: "", customDesc: "" },
-      { id: 3, key: "kids", count: 1, areaPerOne: 13, color: "#ec4899", customName: "", customDesc: "" },
-      { id: 4, key: "kitchen", count: 1, areaPerOne: 12, color: "#ea580c", customName: "", customDesc: "" }
+      { id: 1, key: "living", count: 1, lengthM: 5.5, widthM: 4.0, color: "#2563eb", customName: "", customDesc: "" },
+      { id: 2, key: "bedroom", count: 1, lengthM: 4.5, widthM: 3.4, color: "#7c3aed", customName: "", customDesc: "" },
+      { id: 3, key: "kids", count: 1, lengthM: 4.0, widthM: 3.2, color: "#ec4899", customName: "", customDesc: "" },
+      { id: 4, key: "kitchen", count: 1, lengthM: 4.0, widthM: 3.0, color: "#ea580c", customName: "", customDesc: "" }
     ];
 
     let nextRoomId = 5;
     let latestEstimate = { total: 0, materialsTotal: 0, laborTotal: 0, text: "" };
+
+    function getRoomAreaM2(r) {
+      const l = Math.max(0.5, parseFloat(r.lengthM) || 0);
+      const w = Math.max(0.5, parseFloat(r.widthM) || 0);
+      return Number((l * w).toFixed(1));
+    }
 
     function getRoomDisplayName(r) {
       if (r.customName) return r.customName;
@@ -1402,7 +1519,10 @@
 
       const wallSel = document.getElementById("wallMat");
       const prevWall = wallSel.value || "brick";
-      wallSel.innerHTML = Object.entries(t.walls).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+      wallSel.innerHTML = Object.entries(t.walls).map(([k, lbl]) => {
+        const thick = k === "brick" ? BUILDER_PARAMS.wallThickness : (k === "gasblock" ? 0.30 : 0.25);
+        return `<option value="${k}">${lbl} (${thick.toFixed(2)} м)</option>`;
+      }).join("");
       wallSel.value = prevWall;
 
       const roofSel = document.getElementById("roofMat");
@@ -1451,6 +1571,15 @@
       document.getElementById("lblMLaborWall").textContent = t.mLaborWall;
       document.getElementById("lblMLaborRoof").textContent = t.mLaborRoof;
       document.getElementById("lblMLaborFinish").textContent = t.mLaborFinish;
+
+      document.getElementById("manualDimSubhead").textContent = t.manualDimSubhead;
+      document.getElementById("lblFloorHeight").textContent = t.lblFloorHeight;
+      document.getElementById("lblWallThickness").textContent = t.lblWallThickness;
+      document.getElementById("lblSetbackFront").textContent = t.lblSetbackFront;
+      document.getElementById("lblSetbackBack").textContent = t.lblSetbackBack;
+      document.getElementById("lblSetbackLeft").textContent = t.lblSetbackLeft;
+      document.getElementById("lblSetbackRight").textContent = t.lblSetbackRight;
+
       document.getElementById("btnResetPrices").textContent = t.btnReset;
 
       document.getElementById("secPlotMat").textContent = t.secPlotMat;
@@ -1529,6 +1658,13 @@
       document.getElementById("mLaborWallPrice").value = LABOR_RATES.wallPerM2.brick;
       document.getElementById("mLaborRoofPrice").value = LABOR_RATES.roofPerM2.metal_tile;
       document.getElementById("mLaborFinishPrice").value = LABOR_RATES.finishPerM2.standard;
+
+      document.getElementById("floorHeightInput").value = BUILDER_PARAMS.floorHeight;
+      document.getElementById("wallThicknessInput").value = BUILDER_PARAMS.wallThickness;
+      document.getElementById("setbackFrontInput").value = BUILDER_PARAMS.setbackFront;
+      document.getElementById("setbackBackInput").value = BUILDER_PARAMS.setbackBack;
+      document.getElementById("setbackLeftInput").value = BUILDER_PARAMS.setbackLeft;
+      document.getElementById("setbackRightInput").value = BUILDER_PARAMS.setbackRight;
     }
 
     function applyManualPrices() {
@@ -1548,35 +1684,33 @@
       if (!Number.isNaN(cement) && cement >= 0) BASE_RATES.cementBagPrice = cement;
       if (!Number.isNaN(rebar) && rebar >= 0) BASE_RATES.rebarKgPrice = rebar;
       if (!Number.isNaN(sand) && sand >= 0) BASE_RATES.sandM3Price = sand;
-      if (!Number.isNaN(roof) && roof >= 0) {
-        BASE_RATES.roof.metal_tile.pricePerM2 = roof;
-        BASE_RATES.roof.corrugated.pricePerM2 = Math.round(roof * 0.75);
-        BASE_RATES.roof.soft_roof.pricePerM2 = Math.round(roof * 1.3);
-      }
-      if (!Number.isNaN(finish) && finish >= 0) {
-        BASE_RATES.finish.standard.pricePerM2 = finish;
-        BASE_RATES.finish.comfort.pricePerM2 = Math.round(finish * 1.625);
-      }
+      if (!Number.isNaN(roof) && roof >= 0) BASE_RATES.roof.metal_tile.pricePerM2 = roof;
+      if (!Number.isNaN(finish) && finish >= 0) BASE_RATES.finish.standard.pricePerM2 = finish;
 
-      if (!Number.isNaN(laborFound) && laborFound >= 0) {
-        LABOR_RATES.foundPerM2.strip = laborFound;
-        LABOR_RATES.foundPerM2.slab = Math.round(laborFound * 1.35);
-      }
-      if (!Number.isNaN(laborWall) && laborWall >= 0) {
-        LABOR_RATES.wallPerM2.brick = laborWall;
-        LABOR_RATES.wallPerM2.gasblock = Math.round(laborWall * 0.76);
-        LABOR_RATES.wallPerM2.cinderblock = Math.round(laborWall * 0.82);
-      }
-      if (!Number.isNaN(laborRoof) && laborRoof >= 0) {
-        LABOR_RATES.roofPerM2.metal_tile = laborRoof;
-        LABOR_RATES.roofPerM2.corrugated = Math.round(laborRoof * 0.84);
-        LABOR_RATES.roofPerM2.soft_roof = Math.round(laborRoof * 1.29);
-      }
-      if (!Number.isNaN(laborFinish) && laborFinish >= 0) {
-        LABOR_RATES.finishPerM2.standard = laborFinish;
-        LABOR_RATES.finishPerM2.comfort = Math.round(laborFinish * 1.57);
-      }
+      if (!Number.isNaN(laborFound) && laborFound >= 0) LABOR_RATES.foundPerM2.strip = laborFound;
+      if (!Number.isNaN(laborWall) && laborWall >= 0) LABOR_RATES.wallPerM2.brick = laborWall;
+      if (!Number.isNaN(laborRoof) && laborRoof >= 0) LABOR_RATES.roofPerM2.metal_tile = laborRoof;
+      if (!Number.isNaN(laborFinish) && laborFinish >= 0) LABOR_RATES.finishPerM2.standard = laborFinish;
 
+      updateAll();
+    }
+
+    function applyBuilderParams() {
+      const fh = parseFloat(document.getElementById("floorHeightInput").value);
+      const wt = parseFloat(document.getElementById("wallThicknessInput").value);
+      const sf = parseFloat(document.getElementById("setbackFrontInput").value);
+      const sb = parseFloat(document.getElementById("setbackBackInput").value);
+      const sl = parseFloat(document.getElementById("setbackLeftInput").value);
+      const sr = parseFloat(document.getElementById("setbackRightInput").value);
+
+      if (!Number.isNaN(fh) && fh >= 2.0 && fh <= 6.0) BUILDER_PARAMS.floorHeight = fh;
+      if (!Number.isNaN(wt) && wt >= 0.1 && wt <= 1.0) BUILDER_PARAMS.wallThickness = wt;
+      if (!Number.isNaN(sf) && sf >= 0 && sf <= 50) BUILDER_PARAMS.setbackFront = sf;
+      if (!Number.isNaN(sb) && sb >= 0 && sb <= 50) BUILDER_PARAMS.setbackBack = sb;
+      if (!Number.isNaN(sl) && sl >= 0 && sl <= 50) BUILDER_PARAMS.setbackLeft = sl;
+      if (!Number.isNaN(sr) && sr >= 0 && sr <= 50) BUILDER_PARAMS.setbackRight = sr;
+
+      rebuildSelectOptions();
       updateAll();
     }
 
@@ -1596,7 +1730,15 @@
       LABOR_RATES.roofPerM2 = { metal_tile: 4500, corrugated: 3800, soft_roof: 5800 };
       LABOR_RATES.finishPerM2 = { standard: 3500, comfort: 5500 };
 
+      BUILDER_PARAMS.floorHeight = 2.9;
+      BUILDER_PARAMS.wallThickness = 0.38;
+      BUILDER_PARAMS.setbackFront = 3.0;
+      BUILDER_PARAMS.setbackBack = 2.0;
+      BUILDER_PARAMS.setbackLeft = 1.5;
+      BUILDER_PARAMS.setbackRight = 1.5;
+
       syncManualInputsFromRates();
+      rebuildSelectOptions();
       updateAll();
     }
 
@@ -1729,8 +1871,6 @@
           }
           if (typeof p.roof_m2 === "number" && p.roof_m2 > 0) {
             BASE_RATES.roof.metal_tile.pricePerM2 = p.roof_m2;
-            BASE_RATES.roof.corrugated.pricePerM2 = Math.max(1, Math.round(p.roof_m2 * 0.75));
-            BASE_RATES.roof.soft_roof.pricePerM2 = Math.max(1, Math.round(p.roof_m2 * 1.3));
           }
         }
       } catch (e) {
@@ -1752,6 +1892,16 @@
       updateAll();
     }
 
+    function changeRoomDim(id, field, val) {
+      const idx = rooms.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const parsed = parseFloat(val);
+      if (!Number.isNaN(parsed) && parsed >= 0.5 && parsed <= 50) {
+        rooms[idx][field] = Number(parsed.toFixed(2));
+        updateAll();
+      }
+    }
+
     function removeRoom(id) {
       if (rooms.length <= 1) return;
       rooms = rooms.filter(r => r.id !== id);
@@ -1760,14 +1910,23 @@
 
     function addRoom() {
       const inp = document.getElementById("newRoomName");
+      const lenInp = document.getElementById("newRoomLen");
+      const widInp = document.getElementById("newRoomWid");
       const name = inp.value.trim();
       if (!name) return;
+
+      const lVal = parseFloat(lenInp.value);
+      const wVal = parseFloat(widInp.value);
+      const lengthM = (!Number.isNaN(lVal) && lVal >= 0.5 && lVal <= 50) ? Number(lVal.toFixed(2)) : 4.0;
+      const widthM = (!Number.isNaN(wVal) && wVal >= 0.5 && wVal <= 50) ? Number(wVal.toFixed(2)) : 3.5;
+
       const color = COLOR_PALETTE[rooms.length % COLOR_PALETTE.length];
       rooms.push({
         id: nextRoomId++,
         key: `custom_${nextRoomId}`,
         count: 1,
-        areaPerOne: 12,
+        lengthM,
+        widthM,
         color,
         customName: name,
         customDesc: I18N[currentLang].customRoomDesc
@@ -1780,11 +1939,36 @@
       const box = document.getElementById("roomList");
       box.innerHTML = rooms.map(r => {
         const displayName = getRoomDisplayName(r);
+        const areaM2 = getRoomAreaM2(r);
         return `
           <div class="room-item">
             <div class="room-name-wrap">
               <span class="room-dot" style="background:${r.color};"></span>
               <span class="room-title-text">${escapeXml(displayName)}</span>
+            </div>
+            <div class="room-dims-wrap">
+              <input
+                type="number"
+                class="room-dim-input"
+                min="0.5"
+                max="50"
+                step="0.1"
+                value="${r.lengthM}"
+                title="Длина, м"
+                oninput="changeRoomDim(${r.id}, 'lengthM', this.value)"
+              />
+              <span class="room-dim-sep">×</span>
+              <input
+                type="number"
+                class="room-dim-input"
+                min="0.5"
+                max="50"
+                step="0.1"
+                value="${r.widthM}"
+                title="Ширина, м"
+                oninput="changeRoomDim(${r.id}, 'widthM', this.value)"
+              />
+              <span class="room-area-badge">${areaM2} м²</span>
             </div>
             <div class="qty-controls">
               <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
@@ -1799,6 +1983,13 @@
 
     function fmtNum(n) {
       return Math.round(n).toLocaleString("ru-RU");
+    }
+
+    function setLineTotalText(elId, qtyText, sumValue, cur, t) {
+      const el = document.getElementById(elId);
+      if (el) {
+        el.textContent = t.lineTotalFmt(qtyText, `${fmtNum(sumValue)} ${cur}`);
+      }
     }
 
     function updateAll() {
@@ -1824,14 +2015,17 @@
       rooms.forEach(r => {
         const baseName = getRoomDisplayName(r);
         const desc = getRoomDisplayDesc(r);
+        const areaPerOne = getRoomAreaM2(r);
         totalRoomsQty += r.count;
-        rawRoomsArea += r.count * r.areaPerOne;
+        rawRoomsArea += r.count * areaPerOne;
         for (let i = 1; i <= r.count; i++) {
           const label = r.count > 1 ? `${baseName} ${i}` : baseName;
           expandedRooms.push({
             title: label,
             color: r.color,
-            area: r.areaPerOne,
+            area: areaPerOne,
+            lengthM: r.lengthM,
+            widthM: r.widthM,
             desc
           });
         }
@@ -1854,14 +2048,15 @@
       const finishInfo = BASE_RATES.finish[finishKey];
 
       const perimeter = 2 * (hw + hl);
-      const totalWallHeight = floors === 2 ? 5.8 : 2.9;
+      const totalWallHeight = floors * BUILDER_PARAMS.floorHeight;
       const wallAreaNet = Math.max(
         24,
-        Math.round(perimeter * totalWallHeight * 0.82 + totalRoomsQty * 9 * (floors === 2 ? 1.15 : 1.0))
+        Math.round(perimeter * totalWallHeight * 0.82 + totalRoomsQty * (BUILDER_PARAMS.floorHeight * 3.1) * (floors === 2 ? 1.15 : 1.0))
       );
 
       const roofM2 = Math.ceil(actualFootprint * 1.25);
 
+      const brickQty = Math.ceil(wallAreaNet * BASE_RATES.wall.brick.perM2Wall * 1.07);
       const wallQty = Math.ceil(wallAreaNet * wallInfo.perM2Wall * 1.07);
       const cementBags = Math.ceil(
         (actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallAreaNet * 0.025) * 7 * foundInfo.cementMult
@@ -1870,12 +2065,32 @@
       const sandM3 = Math.ceil(actualFootprint * 0.28 + wallAreaNet * 0.03);
       const finishM2 = Math.ceil(actualTotalArea * 2.4);
 
+      const sumBrickManual = brickQty * BASE_RATES.wall.brick.pricePerUnit * mult;
       const sumWallMat = wallQty * wallInfo.pricePerUnit * mult;
       const sumCementMat = cementBags * BASE_RATES.cementBagPrice * mult;
       const sumRebarMat = rebarKg * BASE_RATES.rebarKgPrice * mult;
       const sumSandMat = sandM3 * BASE_RATES.sandM3Price * mult;
+      const sumRoofManual = roofM2 * BASE_RATES.roof.metal_tile.pricePerM2 * mult;
       const sumRoofMat = roofM2 * roofInfo.pricePerM2 * mult;
+      const sumFinishManual = finishM2 * BASE_RATES.finish.standard.pricePerM2 * mult;
       const sumFinishMat = finishM2 * finishInfo.pricePerM2 * mult;
+
+      const sumFoundManual = actualFootprint * LABOR_RATES.foundPerM2.strip * mult;
+      const sumWallManual = wallAreaNet * LABOR_RATES.wallPerM2.brick * mult;
+      const sumRoofLaborManual = roofM2 * LABOR_RATES.roofPerM2.metal_tile * mult;
+      const sumFinishLaborManual = finishM2 * LABOR_RATES.finishPerM2.standard * mult;
+
+      setLineTotalText("mBrickTotal", `${fmtNum(brickQty)} ${t.unitSht}`, sumBrickManual, cur, t);
+      setLineTotalText("mCementTotal", `${fmtNum(cementBags)} ${t.unitBag}`, sumCementMat, cur, t);
+      setLineTotalText("mRebarTotal", `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat, cur, t);
+      setLineTotalText("mSandTotal", `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat, cur, t);
+      setLineTotalText("mRoofTotal", `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofManual, cur, t);
+      setLineTotalText("mFinishTotal", `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishManual, cur, t);
+
+      setLineTotalText("mLaborFoundTotal", `${fmtNum(actualFootprint)} ${t.unitM2}`, sumFoundManual, cur, t);
+      setLineTotalText("mLaborWallTotal", `${fmtNum(wallAreaNet)} ${t.unitM2}`, sumWallManual, cur, t);
+      setLineTotalText("mLaborRoofTotal", `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofLaborManual, cur, t);
+      setLineTotalText("mLaborFinishTotal", `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishLaborManual, cur, t);
 
       const matRows = [
         [t.matNames[wallKey], `${fmtNum(wallQty)} ${t.unitSht}`, sumWallMat],
@@ -1892,10 +2107,19 @@
 
       const materialsTotal = matRows.reduce((acc, item) => acc + item[2], 0);
 
-      const sumFoundWork = actualFootprint * LABOR_RATES.foundPerM2[foundKey] * mult;
-      const sumWallWork = wallAreaNet * LABOR_RATES.wallPerM2[wallKey] * mult;
-      const sumRoofWork = roofM2 * LABOR_RATES.roofPerM2[roofKey] * mult;
-      const sumFinishWork = finishM2 * LABOR_RATES.finishPerM2[finishKey] * mult;
+      const foundRate = foundKey === "slab" ? LABOR_RATES.foundPerM2.slab : LABOR_RATES.foundPerM2.strip;
+      const wallRate = wallKey === "gasblock"
+        ? LABOR_RATES.wallPerM2.gasblock
+        : (wallKey === "cinderblock" ? LABOR_RATES.wallPerM2.cinderblock : LABOR_RATES.wallPerM2.brick);
+      const roofRate = roofKey === "corrugated"
+        ? LABOR_RATES.roofPerM2.corrugated
+        : (roofKey === "soft_roof" ? LABOR_RATES.roofPerM2.soft_roof : LABOR_RATES.roofPerM2.metal_tile);
+      const finishRate = finishKey === "comfort" ? LABOR_RATES.finishPerM2.comfort : LABOR_RATES.finishPerM2.standard;
+
+      const sumFoundWork = actualFootprint * foundRate * mult;
+      const sumWallWork = wallAreaNet * wallRate * mult;
+      const sumRoofWork = roofM2 * roofRate * mult;
+      const sumFinishWork = finishM2 * finishRate * mult;
 
       const laborRows = [
         [t.laborNames.found, `${fmtNum(actualFootprint)} ${t.unitM2}`, sumFoundWork],
@@ -1941,7 +2165,7 @@
 
       drawPlanSvg(plotW, plotL, hw, hl, floors, expandedRooms, t);
       updateHousePhotoView(hw, hl, floors, t.walls[wallKey], t.roofs[roofKey], t.floorShort(floors), wallInfo, roofInfo, t);
-      renderRoomsGallery(expandedRooms, actualTotalArea);
+      renderRoomsGallery(expandedRooms);
 
       const matText = matRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
       const laborText = laborRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
@@ -1952,7 +2176,7 @@
         laborTotal: Math.round(laborTotal),
         text:
           `${t.exportPlot(plotW, plotL, hw, hl, actualTotalArea, floors)}\n` +
-          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => x.title).join(", "))}\n\n` +
+          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м²)`).join(", "))}\n\n` +
           `${t.exportMatHeader}\n${matText}\n${t.subtotalMat}: ${fmtNum(materialsTotal)} ${cur}\n\n` +
           `${t.exportLaborHeader}\n${laborText}\n${t.subtotalLabor}: ${fmtNum(laborTotal)} ${cur}\n\n` +
           `${t.exportGrandTotal}: ${fmtNum(grandTotal)} ${cur}`
@@ -1983,15 +2207,10 @@
       const dx = px + (pw - dw) / 2;
       const dy = py + (ph - dh) / 2;
 
-      const leftGapPx = Math.max(0, dx - px);
-      const rightGapPx = Math.max(0, (px + pw) - (dx + dw));
-      const backGapPx = Math.max(0, dy - py);
-      const frontGapPx = Math.max(0, (py + ph) - (dy + dh));
-
-      const sLeft = ((leftGapPx / Math.max(1, pw)) * plotW).toFixed(1);
-      const sRight = ((rightGapPx / Math.max(1, pw)) * plotW).toFixed(1);
-      const sBack = ((backGapPx / Math.max(1, ph)) * plotL).toFixed(1);
-      const sFront = ((frontGapPx / Math.max(1, ph)) * plotL).toFixed(1);
+      const sLeft = BUILDER_PARAMS.setbackLeft.toFixed(1);
+      const sRight = BUILDER_PARAMS.setbackRight.toFixed(1);
+      const sBack = BUILDER_PARAMS.setbackBack.toFixed(1);
+      const sFront = BUILDER_PARAMS.setbackFront.toFixed(1);
 
       let gridLines = "";
       const stepX = pw / Math.max(2, plotW);
@@ -2031,9 +2250,6 @@
       const cw = dw / cols;
       const ch = dh / rows;
 
-      const roomCellW = (cw / Math.max(1, dw)) * hw;
-      const roomCellL = (ch / Math.max(1, dh)) * hl;
-
       let cells = "";
       let internalDoors = "";
 
@@ -2043,9 +2259,9 @@
         const rx = dx + c * cw;
         const ry = dy + r * ch;
 
-        const dimLabel = `${roomCellW.toFixed(1)}×${roomCellL.toFixed(1)} м`;
+        const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²)`;
         const nameFont = n > 6 ? 8 : 9.5;
-        const dimFont = n > 6 ? 7 : 8;
+        const dimFont = n > 6 ? 6.6 : 7.4;
 
         cells += `
           <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="0.14" stroke="#334155" stroke-width="1.2"/>
@@ -2161,13 +2377,12 @@
       }
     }
 
-    function renderRoomsGallery(expandedRooms, totalArea) {
+    function renderRoomsGallery(expandedRooms) {
       const box = document.getElementById("roomsGallery");
-      const perRoom = Math.max(7, Math.round(totalArea / Math.max(1, expandedRooms.length)));
       box.innerHTML = expandedRooms.map(rm => `
         <div class="room-card" style="background: linear-gradient(135deg, ${rm.color}, #1e293b);">
           <strong>${escapeXml(rm.title)}</strong>
-          <div>≈ ${perRoom} m²</div>
+          <div>${rm.lengthM} × ${rm.widthM} м • ≈ ${rm.area} m²</div>
           <div style="opacity:0.9; margin-top:3px;">${escapeXml(rm.desc)}</div>
         </div>
       `).join("");
