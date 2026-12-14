@@ -46,6 +46,7 @@ TARIFFS = {
 }
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("samstroy")
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "index.html"
@@ -81,7 +82,24 @@ def format_paid_status(paid_until: Optional[datetime]) -> str:
 # --- БАЗА ДАННЫХ ---
 async def init_db():
     global db_pool
-    db_pool = await asyncpg.create_pool(DATABASE_URL)
+    last_err = None
+    for attempt in range(1, 5):
+        try:
+            db_pool = await asyncpg.create_pool(
+                DATABASE_URL,
+                min_size=1,
+                max_size=3,
+                max_inactive_connection_lifetime=30,
+                command_timeout=15,
+            )
+            break
+        except Exception as exc:
+            last_err = exc
+            logger.warning("Попытка подключения к БД %s/4 не удалась: %s", attempt, exc)
+            await asyncio.sleep(2 * attempt)
+    else:
+        raise last_err
+
     async with db_pool.acquire() as conn:
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS owners (
@@ -362,7 +380,6 @@ async def cmd_start(message: Message, command: CommandObject):
     owner_slug = (command.args or "").strip().lower()
     foreman_owner = await get_owner_by_admin_id(message.from_user.id)
 
-    # Если зашёл сам прораб (владелец аккаунта) без клиентской ссылки
     if foreman_owner and not owner_slug:
         if not foreman_owner["is_active"]:
             await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
@@ -376,7 +393,6 @@ async def cmd_start(message: Message, command: CommandObject):
         )
         return
 
-    # Клиентский вход по ссылке ?start=slug или демо
     target_slug = owner_slug or "demo"
     async with db_pool.acquire() as conn:
         owner = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", target_slug)
