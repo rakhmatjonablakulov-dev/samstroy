@@ -1,9 +1,11 @@
 import asyncio
+import html
 import json
 import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
 
 import asyncpg
@@ -22,14 +24,15 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
     WebAppInfo,
 )
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 # --- НАСТРОЙКИ (задаются в Environment Variables на Render) ---
 BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВЬ_СВОЙ_ТОКЕН_БОТА")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:pass@host:5432/dbname")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://твой-ник.github.io/твой-репо/index.html")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://samstroy.onrender.com")
 SUPER_ADMIN_ID = int(os.getenv("SUPER_ADMIN_ID", "123456789"))
 
 # Оплата от прорабов супер-админу (Telegram Stars = "XTR", provider_token = "")
@@ -43,6 +46,9 @@ TARIFFS = {
 }
 
 logging.basicConfig(level=logging.INFO)
+
+BASE_DIR = Path(__file__).resolve().parent
+INDEX_FILE = BASE_DIR / "index.html"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -264,9 +270,9 @@ async def process_prices(message: Message, state: FSMContext):
     await state.clear()
     await message.answer(
         f"✅ <b>Прораб добавлен!</b>\n\n"
-        f"Компания: {data['company_name']}\n"
+        f"Компания: {html.escape(data['company_name'])}\n"
         f"Пробный период: {FREE_TRIAL_DAYS} дн.\n"
-        f"Персональная ссылка для клиентов:\n<code>{ref_link}</code>",
+        f"Персональная ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>",
         parse_mode="HTML",
     )
 
@@ -308,7 +314,7 @@ async def cb_owner_view(callback: CallbackQuery):
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="own_back")],
     ])
     await callback.message.edit_text(
-        f"<b>{row['company_name']}</b> (<code>{row['slug']}</code>)\n"
+        f"<b>{html.escape(row['company_name'])}</b> (<code>{html.escape(row['slug'])}</code>)\n"
         f"TG ID: <code>{row['tg_admin_id']}</code>\n"
         f"Оплата: {format_paid_status(row['paid_until'])}\n"
         f"Активен: {'Да 🟢' if row['is_active'] else 'Заблокирован 🔴'}",
@@ -363,7 +369,7 @@ async def cmd_start(message: Message, command: CommandObject):
             return
         status_txt = format_paid_status(foreman_owner["paid_until"])
         await message.answer(
-            f"👋 <b>{foreman_owner['company_name']}</b>\n"
+            f"👋 <b>{html.escape(foreman_owner['company_name'])}</b>\n"
             f"Статус пользования ботом: {status_txt}",
             reply_markup=get_foreman_owner_kb(),
             parse_mode="HTML",
@@ -381,13 +387,15 @@ async def cmd_start(message: Message, command: CommandObject):
         await message.answer("⛔ Сервис расчёта для этой компании временно приостановлен.")
         return
 
-    webapp_full_url = f"{WEBAPP_URL}?owner={owner['slug']}"
+    base_web = WEBAPP_URL.rstrip("/")
+    sep = "&" if "?" in base_web else "?"
+    webapp_full_url = f"{base_web}{sep}owner={owner['slug']}"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🧮 Открыть калькулятор сметы", web_app=WebAppInfo(url=webapp_full_url))]
     ])
 
     await message.answer(
-        f"👋 Добро пожаловать в <b>{owner['company_name']}</b>!\n\n"
+        f"👋 Добро пожаловать в <b>{html.escape(owner['company_name'])}</b>!\n\n"
         f"Нажмите кнопку ниже, чтобы за 30 секунд рассчитать стоимость строительных работ и оставить заявку на замер.",
         reply_markup=kb,
         parse_mode="HTML",
@@ -454,7 +462,7 @@ async def on_successful_payment(message: Message):
     await bot.send_message(
         SUPER_ADMIN_ID,
         f"💰 <b>Поступила оплата от прораба</b>\n"
-        f"Профиль: <code>{slug}</code>\n"
+        f"Профиль: <code>{html.escape(slug)}</code>\n"
         f"Тариф: {tariff['days']} дн. ({message.successful_payment.total_amount} {message.successful_payment.currency})\n"
         f"Оплачено до: <b>{new_until.strftime('%d.%m.%Y')}</b>",
         parse_mode="HTML",
@@ -477,7 +485,7 @@ async def send_support_message(message: Message, state: FSMContext):
     await state.clear()
     header = (
         f"📩 <b>Обращение в техподдержку</b>\n"
-        f"От: {message.from_user.full_name}\n"
+        f"От: {html.escape(message.from_user.full_name)}\n"
         f"ID: <code>{message.from_user.id}</code>\n"
         f"<i>Ответьте на это сообщение (Reply), чтобы отправить ответ.</i>"
     )
@@ -507,11 +515,18 @@ async def reply_support_message(message: Message):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    polling_task = asyncio.create_task(dp.start_polling(bot))
-    yield
-    polling_task.cancel()
-    await bot.session.close()
-    await db_pool.close()
+    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+    try:
+        yield
+    finally:
+        polling_task.cancel()
+        try:
+            await polling_task
+        except asyncio.CancelledError:
+            pass
+        await bot.session.close()
+        if db_pool:
+            await db_pool.close()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -535,7 +550,14 @@ class LeadRequest(BaseModel):
 
 @app.get("/")
 async def healthcheck():
+    if INDEX_FILE.exists():
+        return FileResponse(INDEX_FILE, media_type="text/html; charset=utf-8")
     return {"status": "ok"}
+
+
+@app.head("/")
+async def head_healthcheck():
+    return Response(status_code=200)
 
 
 @app.get("/api/config")
@@ -570,10 +592,10 @@ async def create_lead(lead: LeadRequest):
 
     text = (
         f"🔥 <b>Новая заявка из калькулятора!</b>\n\n"
-        f"👤 <b>Клиент:</b> {lead.client_name}\n"
-        f"📞 <b>Телефон:</b> {lead.client_phone}\n\n"
-        f"📋 <b>Расчёт:</b>\n{lead.calc_summary}\n\n"
-        f"💰 <b>Итого ориентировочно:</b> {lead.total_price:,.0f} {owner['currency']}"
+        f"👤 <b>Клиент:</b> {html.escape(lead.client_name)}\n"
+        f"📞 <b>Телефон:</b> {html.escape(lead.client_phone)}\n\n"
+        f"📋 <b>Расчёт:</b>\n{html.escape(lead.calc_summary)}\n\n"
+        f"💰 <b>Итого ориентировочно:</b> {lead.total_price:,.0f} {html.escape(owner['currency'])}"
     )
     try:
         await bot.send_message(chat_id=owner["tg_admin_id"], text=text, parse_mode="HTML")
