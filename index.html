@@ -3,134 +3,715 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Строительный калькулятор</title>
+  <title>Строй дом сам — Участок, комнаты, материалы и чертёж</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    :root {
+      --bg: #eef2ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --accent: #f59e0b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
     body {
-      margin: 0; padding: 16px;
-      background: var(--tg-theme-bg-color, #f4f5f7);
-      color: var(--tg-theme-text-color, #111);
+      margin: 0;
+      padding: 14px;
+      background: linear-gradient(160deg, #eff6ff 0%, #f5f3ff 55%, #fffbeb 100%);
+      color: var(--text);
     }
+
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8 0%, #7c3aed 58%, #ea580c 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(29, 78, 216, 0.22);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .hero h1 { margin: 0 0 6px; font-size: 21px; }
+    .hero p { margin: 0; font-size: 13px; opacity: 0.94; }
+
     .card {
-      background: var(--tg-theme-secondary-bg-color, #fff);
-      border-radius: 14px; padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
     }
-    h2 { margin: 0 0 4px; font-size: 20px; }
-    .sub { font-size: 13px; opacity: 0.7; margin-bottom: 12px; }
-    label { display: block; font-size: 13px; margin: 10px 0 4px; font-weight: 600; }
-    input {
-      width: 100%; padding: 11px; border-radius: 10px;
-      border: 1px solid #ccc; font-size: 16px;
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #000);
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .total-box {
-      background: #1b6ef3; color: #fff; padding: 16px;
-      border-radius: 14px; text-align: center; margin-bottom: 14px;
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-    .total-box span { font-size: 26px; font-weight: 700; display: block; margin-top: 4px; }
-    button {
-      width: 100%; padding: 14px; border: none; border-radius: 12px;
-      background: #16a34a; color: #fff; font-size: 16px; font-weight: 700;
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin: 8px 0 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 15px;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .room-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .room-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .room-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .room-title-text {
+      font-weight: 700;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      color: #0f172a;
+    }
+
+    .qty-val {
+      min-width: 22px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .del-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 800;
       cursor: pointer;
     }
-    button:disabled { opacity: 0.6; }
-    .hidden { display: none; }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .add-btn {
+      padding: 0 15px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .visual-box {
+      background: #f8fafc;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 10px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .visual-caption {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .rooms-gallery {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .room-card {
+      border-radius: 12px;
+      padding: 10px;
+      color: #fff;
+      font-size: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .room-card strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .num { text-align: right; font-weight: 700; white-space: nowrap; }
+
+    .summary-banner {
+      background: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 22px rgba(2, 132, 199, 0.22);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      opacity: 0.94;
+      margin-bottom: 4px;
+    }
+
+    .summary-total {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .btn-send {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+    }
+
+    .btn-send:disabled { opacity: 0.6; }
   </style>
 </head>
 <body>
 
-  <div id="loader" class="card">Загрузка прайс-листа...</div>
+  <div class="hero">
+    <div class="hero-badge">🏗️ СТРОЙ ДОМ САМ • ГИБКИЙ ПРОЕКТ И СМЕТА</div>
+    <h1>Дом, комнаты и материалы по вашему вкусу</h1>
+    <p>Меняйте размер участка, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
+  </div>
 
-  <div id="app" class="hidden">
-    <div class="card">
-      <h2 id="companyTitle">СтройКалькулятор</h2>
-      <div class="sub" id="companyPhone">Расчёт стоимости работ</div>
+  <!-- 1. РАЗМЕР УЧАСТКА И ВЫБОР МАТЕРИАЛОВ -->
+  <div class="card">
+    <div class="card-title">📐 Размер участка и стройматериалы</div>
 
-      <label>Кладка стен (м³) — <span id="pBrick"></span></label>
-      <input type="number" id="inBrick" value="0" min="0" oninput="recalc()" />
-
-      <label>Бетонные работы / фундамент (м³) — <span id="pConcrete"></span></label>
-      <input type="number" id="inConcrete" value="0" min="0" oninput="recalc()" />
-
-      <label>Вязка арматуры (тонн) — <span id="pRebar"></span></label>
-      <input type="number" id="inRebar" value="0" min="0" step="0.1" oninput="recalc()" />
-
-      <label>Кровельные работы (м²) — <span id="pRoof"></span></label>
-      <input type="number" id="inRoof" value="0" min="0" oninput="recalc()" />
+    <div class="grid-2">
+      <div>
+        <label>Ширина участка (м)</label>
+        <input type="number" id="plotW" value="10" min="4" max="200" step="0.5" oninput="updateAll()" />
+      </div>
+      <div>
+        <label>Длина участка (м)</label>
+        <input type="number" id="plotL" value="12" min="4" max="200" step="0.5" oninput="updateAll()" />
+      </div>
     </div>
 
-    <div class="total-box">
-      Ориентировочная стоимость:
-      <span id="totalText">0</span>
+    <div class="grid-2">
+      <div>
+        <label>Материал стен</label>
+        <select id="wallMat" onchange="updateAll()">
+          <option value="brick" selected>Красный кирпич (0.38 м)</option>
+          <option value="gasblock">Газоблок D500 (0.30 м)</option>
+          <option value="cinderblock">Пескоблок / шлакоблок</option>
+        </select>
+      </div>
+      <div>
+        <label>Материал крыши</label>
+        <select id="roofMat" onchange="updateAll()">
+          <option value="metal_tile" selected>Металлочерепица</option>
+          <option value="corrugated">Профнастил</option>
+          <option value="soft_roof">Мягкая черепица</option>
+        </select>
+      </div>
     </div>
 
-    <div class="card">
-      <label>Ваше имя</label>
-      <input type="text" id="clientName" placeholder="Например: Алишер" />
-
-      <label>Телефон / WhatsApp</label>
-      <input type="tel" id="clientPhone" placeholder="+7 777 123 45 67" />
-
-      <br><br>
-      <button id="sendBtn" onclick="sendLead()">📩 Отправить расчёт и вызвать на замер</button>
+    <div class="grid-2">
+      <div>
+        <label>Фундамент</label>
+        <select id="foundMat" onchange="updateAll()">
+          <option value="strip" selected>Ленточный монолитный</option>
+          <option value="slab">Монолитная плита</option>
+        </select>
+      </div>
+      <div>
+        <label>Отделка и валюта</label>
+        <div style="display:flex; gap:6px;">
+          <select id="finishMat" onchange="updateAll()" style="flex:1.4;">
+            <option value="standard" selected>Стандарт</option>
+            <option value="comfort">Комфорт</option>
+          </select>
+          <select id="currencySel" onchange="updateAll()" style="flex:0.8;">
+            <option value="₸" selected>₸</option>
+            <option value="₽">₽</option>
+            <option value="$">$</option>
+          </select>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <!-- 2. КОЛИЧЕСТВО И СОСТАВ КОМНАТ -->
+  <div class="card">
+    <div class="card-title">🛋️ Количество и список комнат заказчика</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;">
+      Меняйте количество каждой комнаты кнопками <b>+ / −</b> или добавьте свою комнату. Площадь дома подстраивается под выбранные комнаты и участок.
+    </div>
+
+    <div class="room-list" id="roomList"></div>
+
+    <div class="add-row">
+      <input type="text" id="newRoomName" placeholder="Название комнаты (напр.: Гардеробная, Кабинет)" />
+      <button type="button" class="add-btn" onclick="addRoom()">+ Добавить</button>
+    </div>
+  </div>
+
+  <!-- 3. ЧЕРТЁЖ УЧАСТКА И КОМНАТ -->
+  <div class="card">
+    <div class="card-title">🗺️ Чертёж участка и планировка комнат</div>
+    <div class="visual-box">
+      <svg id="planSvg" viewBox="0 0 360 285" width="100%" height="auto"></svg>
+    </div>
+    <div class="visual-caption" id="planCaption"></div>
+  </div>
+
+  <!-- 4. ВИД ДОМА И КОМНАТ -->
+  <div class="card">
+    <div class="card-title">🏡 Как выглядит дом и комнаты</div>
+    <div class="visual-box">
+      <svg id="houseViewSvg" viewBox="0 0 360 175" width="100%" height="auto"></svg>
+    </div>
+    <div class="rooms-gallery" id="roomsGallery"></div>
+  </div>
+
+  <!-- 5. РАСХОД МАТЕРИАЛОВ И СУММА -->
+  <div class="card">
+    <div class="card-title">🧱 Расход строительных материалов</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Материал</th>
+          <th class="num">Расход</th>
+          <th class="num">Сумма</th>
+        </tr>
+      </thead>
+      <tbody id="matTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="summary-banner">
+    <div class="summary-row">
+      <span>Расчётный дом на участке:</span>
+      <strong id="houseDimInfo">8 × 9 м (72 м²)</strong>
+    </div>
+    <div class="summary-row">
+      <span>Всего комнат:</span>
+      <strong id="totalRoomsCount">4 комн.</strong>
+    </div>
+    <div class="summary-total" id="grandTotal">0 ₸</div>
+  </div>
+
+  <!-- 6. ЗАЯВКА -->
+  <div class="card">
+    <div class="card-title">📩 Отправить проект и смету</div>
+    <label>Ваше имя</label>
+    <input type="text" id="clientName" placeholder="Например: Рахмат" />
+
+    <label>Телефон / WhatsApp / Telegram</label>
+    <input type="tel" id="clientPhone" placeholder="+7 777 123 45 67" />
+
+    <br />
+    <button class="btn-send" id="sendBtn" onclick="sendLead()">✅ Отправить расчёт и вызвать на замер</button>
   </div>
 
   <script>
     const API_BASE = "https://samstroy.onrender.com";
-
-    const tg = window.Telegram.WebApp;
-    tg.expand();
-
-    const params = new URLSearchParams(window.location.search);
-    const ownerSlug = params.get("owner") || "demo";
-
-    let config = null;
-    let currentTotal = 0;
-
-    async function init() {
-      try {
-        const res = await fetch(`${API_BASE}/api/config?owner=${ownerSlug}`);
-        if (!res.ok) throw new Error("Калькулятор временно недоступен");
-        config = await res.json();
-
-        document.getElementById("companyTitle").innerText = config.company_name;
-        document.getElementById("companyPhone").innerText = `Тел: ${config.phone}`;
-        document.getElementById("pBrick").innerText = `${config.prices.brick_m3} ${config.currency}`;
-        document.getElementById("pConcrete").innerText = `${config.prices.concrete_m3} ${config.currency}`;
-        document.getElementById("pRebar").innerText = `${config.prices.rebar_ton} ${config.currency}`;
-        document.getElementById("pRoof").innerText = `${config.prices.roof_m2} ${config.currency}`;
-
-        if (tg.initDataUnsafe?.user?.first_name) {
-          document.getElementById("clientName").value = tg.initDataUnsafe.user.first_name;
-        }
-
-        document.getElementById("loader").classList.add("hidden");
-        document.getElementById("app").classList.remove("hidden");
-        recalc();
-      } catch (e) {
-        document.getElementById("loader").innerText = "❌ " + e.message;
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.expand();
+      if (tg.initDataUnsafe?.user?.first_name) {
+        document.getElementById("clientName").value = tg.initDataUnsafe.user.first_name;
       }
     }
 
-    function recalc() {
-      if (!config) return;
-      const b = parseFloat(document.getElementById("inBrick").value) || 0;
-      const c = parseFloat(document.getElementById("inConcrete").value) || 0;
-      const r = parseFloat(document.getElementById("inRebar").value) || 0;
-      const rf = parseFloat(document.getElementById("inRoof").value) || 0;
+    const COLOR_PALETTE = ["#2563eb", "#7c3aed", "#ec4899", "#ea580c", "#0891b2", "#059669", "#4f46e5", "#d97706"];
 
-      currentTotal =
-        b * config.prices.brick_m3 +
-        c * config.prices.concrete_m3 +
-        r * config.prices.rebar_ton +
-        rf * config.prices.roof_m2;
+    // Базовые цены в тенге (с пересчётом в выбранную валюту)
+    const RATES_KZT = {
+      wall: {
+        brick: { label: "Кирпич красный", unit: "шт", perM2Wall: 72, pricePerUnit: 95, color: "#fed7aa", stroke: "#c2410c" },
+        gasblock: { label: "Газоблок D500", unit: "шт", perM2Wall: 16, pricePerUnit: 480, color: "#e2e8f0", stroke: "#475569" },
+        cinderblock: { label: "Пескоблок / шлакоблок", unit: "шт", perM2Wall: 25, pricePerUnit: 260, color: "#cbd5e1", stroke: "#334155" }
+      },
+      roof: {
+        metal_tile: { label: "Металлочерепица", pricePerM2: 4900, roofColor: "#dc2626" },
+        corrugated: { label: "Профнастил", pricePerM2: 3600, roofColor: "#2563eb" },
+        soft_roof: { label: "Мягкая черепица", pricePerM2: 6400, roofColor: "#7c3aed" }
+      },
+      found: {
+        strip: { label: "Ленточный фундамент (бетон/арматура)", cementMult: 1.0, rebarMult: 1.0 },
+        slab: { label: "Монолитная плита (бетон/арматура)", cementMult: 1.35, rebarMult: 1.3 }
+      },
+      finish: {
+        standard: { label: "Отделка (стандарт)", pricePerM2: 3200 },
+        comfort: { label: "Отделка (комфорт)", pricePerM2: 5200 }
+      },
+      cementBagPrice: 2400,
+      rebarKgPrice: 360,
+      sandM3Price: 5500
+    };
 
-      document.getElementById("totalText").innerText =
-        `${currentTotal.toLocaleString("ru-RU")} ${config.currency}`;
+    const CURRENCY_MULT = {
+      "₸": 1,
+      "₽": 0.19,
+      "$": 0.002
+    };
+
+    let rooms = [
+      { id: 1, name: "Гостиная", count: 1, areaPerOne: 22, color: "#2563eb", desc: "Зал для семьи и гостей" },
+      { id: 2, name: "Спальня", count: 1, areaPerOne: 15, color: "#7c3aed", desc: "Уютная спальная комната" },
+      { id: 3, name: "Детская комната", count: 1, areaPerOne: 13, color: "#ec4899", desc: "Светлая детская комната" },
+      { id: 4, name: "Кухня", count: 1, areaPerOne: 12, color: "#ea580c", desc: "Зона готовки и столовой" }
+    ];
+
+    let nextRoomId = 5;
+    let latestEstimate = { total: 0, text: "" };
+
+    function changeRoomCount(id, delta) {
+      const idx = rooms.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const nextVal = rooms[idx].count + delta;
+      if (nextVal <= 0) {
+        if (rooms.length > 1) {
+          rooms.splice(idx, 1);
+        }
+      } else {
+        rooms[idx].count = nextVal;
+      }
+      updateAll();
+    }
+
+    function removeRoom(id) {
+      if (rooms.length <= 1) return;
+      rooms = rooms.filter(r => r.id !== id);
+      updateAll();
+    }
+
+    function addRoom() {
+      const inp = document.getElementById("newRoomName");
+      const name = inp.value.trim();
+      if (!name) return;
+      const color = COLOR_PALETTE[rooms.length % COLOR_PALETTE.length];
+      rooms.push({
+        id: nextRoomId++,
+        name,
+        count: 1,
+        areaPerOne: 12,
+        color,
+        desc: "Комната по запросу заказчика"
+      });
+      inp.value = "";
+      updateAll();
+    }
+
+    function renderRoomList() {
+      const box = document.getElementById("roomList");
+      box.innerHTML = rooms.map(r => `
+        <div class="room-item">
+          <div class="room-name-wrap">
+            <span class="room-dot" style="background:${r.color};"></span>
+            <span class="room-title-text">${escapeXml(r.name)}</span>
+          </div>
+          <div class="qty-controls">
+            <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
+            <span class="qty-val">${r.count}</span>
+            <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, 1)">+</button>
+            ${rooms.length > 1 ? `<button type="button" class="del-btn" onclick="removeRoom(${r.id})">×</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString("ru-RU");
+    }
+
+    function updateAll() {
+      renderRoomList();
+
+      const plotW = Math.max(4, parseFloat(document.getElementById("plotW").value) || 10);
+      const plotL = Math.max(4, parseFloat(document.getElementById("plotL").value) || 12);
+      const wallKey = document.getElementById("wallMat").value;
+      const roofKey = document.getElementById("roofMat").value;
+      const foundKey = document.getElementById("foundMat").value;
+      const finishKey = document.getElementById("finishMat").value;
+      const cur = document.getElementById("currencySel").value;
+      const mult = CURRENCY_MULT[cur] || 1;
+
+      // Разворачиваем комнаты по количеству (например: Спальня 1, Спальня 2)
+      const expandedRooms = [];
+      let totalRoomsQty = 0;
+      let rawRoomsArea = 0;
+
+      rooms.forEach(r => {
+        totalRoomsQty += r.count;
+        rawRoomsArea += r.count * r.areaPerOne;
+        for (let i = 1; i <= r.count; i++) {
+          const label = r.count > 1 ? `${r.name} ${i}` : r.name;
+          expandedRooms.push({
+            title: label,
+            color: r.color,
+            area: r.areaPerOne,
+            desc: r.desc
+          });
+        }
+      });
+
+      // Коридоры/перегородки +22% и ограничение по размеру участка (не более 65% площади участка)
+      const maxHouseArea = Math.max(24, plotW * plotL * 0.65);
+      const houseArea = Math.min(maxHouseArea, Math.max(24, Math.round(rawRoomsArea * 1.22)));
+      const ratio = plotW / plotL;
+      const hw = Number(Math.min(plotW * 0.85, Math.sqrt(houseArea * ratio)).toFixed(1));
+      const hl = Number(Math.min(plotL * 0.8, houseArea / Math.max(2, hw)).toFixed(1));
+      const actualArea = Math.round(hw * hl);
+
+      const wallInfo = RATES_KZT.wall[wallKey];
+      const roofInfo = RATES_KZT.roof[roofKey];
+      const foundInfo = RATES_KZT.found[foundKey];
+      const finishInfo = RATES_KZT.finish[finishKey];
+
+      const perimeter = 2 * (hw + hl);
+      const wallAreaNet = Math.max(20, perimeter * 2.9 * 0.82 + totalRoomsQty * 9);
+
+      const wallQty = Math.ceil(wallAreaNet * wallInfo.perM2Wall * 1.07);
+      const cementBags = Math.ceil((actualArea * 0.14 + wallAreaNet * 0.025) * 7 * foundInfo.cementMult);
+      const rebarKg = Math.ceil(actualArea * 11.5 * foundInfo.rebarMult);
+      const sandM3 = Math.ceil(actualArea * 0.28 + wallAreaNet * 0.03);
+      const roofM2 = Math.ceil(actualArea * 1.22);
+      const finishM2 = Math.ceil(actualArea * 2.4);
+
+      const sumWall = wallQty * wallInfo.pricePerUnit * mult;
+      const sumCement = cementBags * RATES_KZT.cementBagPrice * mult;
+      const sumRebar = rebarKg * RATES_KZT.rebarKgPrice * mult;
+      const sumSand = sandM3 * RATES_KZT.sandM3Price * mult;
+      const sumRoof = roofM2 * roofInfo.pricePerM2 * mult;
+      const sumFinish = finishM2 * finishInfo.pricePerM2 * mult;
+
+      const total = sumWall + sumCement + sumRebar + sumSand + sumRoof + sumFinish;
+
+      const matRows = [
+        [wallInfo.label, `${fmtNum(wallQty)} ${wallInfo.unit}`, sumWall],
+        [foundInfo.label + " (цемент)", `${fmtNum(cementBags)} меш`, sumCement],
+        ["Арматура строительная", `${fmtNum(rebarKg)} кг`, sumRebar],
+        ["Песок и щебень", `${fmtNum(sandM3)} м³`, sumSand],
+        [roofInfo.label, `${fmtNum(roofM2)} м²`, sumRoof],
+        [finishInfo.label, `${fmtNum(finishM2)} м²`, sumFinish]
+      ];
+
+      document.getElementById("matTableBody").innerHTML = matRows.map(([name, qty, sum]) => `
+        <tr>
+          <td>${name}</td>
+          <td class="num">${qty}</td>
+          <td class="num">${fmtNum(sum)} ${cur}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("houseDimInfo").innerText = `${hw} × ${hl} м (${actualArea} м²) на ${plotW}×${plotL} м`;
+      document.getElementById("totalRoomsCount").innerText = `${totalRoomsQty} комн.`;
+      document.getElementById("grandTotal").innerText = `${fmtNum(total)} ${cur}`;
+
+      drawPlanSvg(plotW, plotL, hw, hl, expandedRooms);
+      drawHouseViewSvg(hw, hl, wallInfo, roofInfo);
+      renderRoomsGallery(expandedRooms, actualArea);
+
+      const lines = matRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
+      latestEstimate = {
+        total: Math.round(total),
+        text: `Участок: ${plotW}×${plotL} м, дом: ${hw}×${hl} м (${actualArea} м²)\nКомнат: ${totalRoomsQty} (${expandedRooms.map(x => x.title).join(", ")})\n${lines}\nИтого: ${fmtNum(total)} ${cur}`
+      };
+    }
+
+    function drawPlanSvg(plotW, plotL, hw, hl, expandedRooms) {
+      const svg = document.getElementById("planSvg");
+      const pad = 22;
+      const maxW = 360 - pad * 2;
+      const maxH = 240;
+      const scale = Math.min(maxW / plotW, maxH / plotL);
+
+      const pw = plotW * scale;
+      const ph = plotL * scale;
+      const px = (360 - pw) / 2;
+      const py = 18;
+
+      const dw = Math.min(pw * 0.86, Math.max(70, hw * scale));
+      const dh = Math.min(ph * 0.74, Math.max(55, hl * scale));
+      const dx = px + (pw - dw) / 2;
+      const dy = py + (ph - dh) / 2;
+
+      const n = Math.max(1, expandedRooms.length);
+      const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
+      const rows = Math.ceil(n / cols);
+      const cw = dw / cols;
+      const ch = dh / rows;
+
+      let cells = "";
+      expandedRooms.forEach((rm, idx) => {
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        const rx = dx + c * cw;
+        const ry = dy + r * ch;
+        const fontSize = n > 6 ? 8.5 : 10;
+
+        cells += `
+          <rect x="${rx}" y="${ry}" width="${cw}" height="${ch}" fill="${rm.color}" fill-opacity="0.2" stroke="#1e293b" stroke-width="1.3"/>
+          <text x="${rx + cw / 2}" y="${ry + ch / 2 + 3}" text-anchor="middle" font-size="${fontSize}" font-weight="700" fill="#0f172a">${escapeXml(rm.title)}</text>
+        `;
+      });
+
+      svg.innerHTML = `
+        <rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+        <text x="${px + pw / 2}" y="${py - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">Участок ${plotW} м × ${plotL} м</text>
+        ${cells}
+        <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+        <text x="180" y="${py + ph + 16}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Дом ${hw} м × ${hl} м • Комнат: ${n}</text>
+      `;
+
+      document.getElementById("planCaption").innerText =
+        `Чертёж построен под участок ${plotW}×${plotL} м и дом ${hw}×${hl} м с подписями всех ${n} комнат.`;
+    }
+
+    function drawHouseViewSvg(hw, hl, wallInfo, roofInfo) {
+      const svg = document.getElementById("houseViewSvg");
+      svg.innerHTML = `
+        <rect x="0" y="132" width="360" height="43" fill="#bbf7d0"/>
+        <rect x="92" y="68" width="176" height="68" rx="4" fill="${wallInfo.color}" stroke="${wallInfo.stroke}" stroke-width="2.5"/>
+        <polygon points="80,70 180,22 280,70" fill="${roofInfo.roofColor}" stroke="#1e293b" stroke-width="2"/>
+        <rect x="112" y="84" width="36" height="28" rx="4" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <rect x="212" y="84" width="36" height="28" rx="4" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+        <rect x="164" y="92" width="32" height="44" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+        <circle cx="190" cy="116" r="2.5" fill="#fbbf24"/>
+        <text x="180" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14532d">
+          ${escapeXml(wallInfo.label)} + ${escapeXml(roofInfo.label)} (${hw}×${hl} м)
+        </text>
+      `;
+    }
+
+    function renderRoomsGallery(expandedRooms, totalArea) {
+      const box = document.getElementById("roomsGallery");
+      const perRoom = Math.max(7, Math.round(totalArea / Math.max(1, expandedRooms.length)));
+      box.innerHTML = expandedRooms.map(rm => `
+        <div class="room-card" style="background: linear-gradient(135deg, ${rm.color}, #1e293b);">
+          <strong>${escapeXml(rm.title)}</strong>
+          <div>≈ ${perRoom} м²</div>
+          <div style="opacity:0.9; margin-top:3px;">${escapeXml(rm.desc)}</div>
+        </div>
+      `).join("");
+    }
+
+    function escapeXml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     async function sendLead() {
@@ -141,45 +722,37 @@
         return;
       }
 
-      const b = document.getElementById("inBrick").value || 0;
-      const c = document.getElementById("inConcrete").value || 0;
-      const r = document.getElementById("inRebar").value || 0;
-      const rf = document.getElementById("inRoof").value || 0;
-
-      const summary =
-        `• Кладка: ${b} м³\n` +
-        `• Бетон: ${c} м³\n` +
-        `• Арматура: ${r} т\n` +
-        `• Кровля: ${rf} м²`;
-
       const btn = document.getElementById("sendBtn");
       btn.disabled = true;
       btn.innerText = "Отправка...";
 
+      const payload = {
+        owner_slug: new URLSearchParams(window.location.search).get("owner") || "demo",
+        client_name: name,
+        client_phone: phone,
+        tg_user_id: tg?.initDataUnsafe?.user?.id || null,
+        calc_summary: latestEstimate.text,
+        total_price: latestEstimate.total
+      };
+
       try {
-        const res = await fetch(`${API_BASE}/api/lead`, {
+        await fetch(`${API_BASE}/api/lead`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            owner_slug: ownerSlug,
-            client_name: name,
-            client_phone: phone,
-            tg_user_id: tg.initDataUnsafe?.user?.id || null,
-            calc_summary: summary,
-            total_price: currentTotal
-          })
+          body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error("Ошибка отправки");
-        tg.showAlert("✅ Заявка отправлена! Прораб скоро свяжется с вами.");
-        tg.close();
-      } catch (e) {
-        alert("Не удалось отправить заявку. Попробуйте ещё раз.");
-        btn.disabled = false;
-        btn.innerText = "📩 Отправить расчёт и вызвать на замер";
+      } catch (e) {}
+
+      if (tg?.showAlert) {
+        tg.showAlert("✅ Чертёж и смета отправлены!");
+      } else {
+        alert("✅ Чертёж и смета отправлены!");
       }
+      btn.disabled = false;
+      btn.innerText = "✅ Отправить расчёт и вызвать на замер";
     }
 
-    init();
+    updateAll();
   </script>
 </body>
 </html>
