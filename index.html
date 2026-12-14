@@ -294,8 +294,26 @@
     .qty-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
+    }
+
+    .move-btn {
+      width: 28px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: #1e293b;
+      line-height: 1;
+    }
+
+    .move-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
 
     .qty-btn {
@@ -311,7 +329,7 @@
     }
 
     .qty-val {
-      min-width: 28px;
+      min-width: 26px;
       text-align: center;
       font-weight: 800;
       font-size: 13px;
@@ -383,6 +401,64 @@
       padding: 8px;
       margin-top: 8px;
       overflow: hidden;
+    }
+
+    .plan-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-plan-copy {
+      padding: 9px 8px;
+      border-radius: 11px;
+      border: 1.5px solid #0284c7;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-plan-png {
+      padding: 9px 8px;
+      border-radius: 11px;
+      border: 1.5px solid #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-plan-svg {
+      padding: 9px 8px;
+      border-radius: 11px;
+      border: 1.5px solid #7c3aed;
+      background: #f5f3ff;
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-plan-bot {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
+    }
+
+    .btn-plan-bot:disabled {
+      opacity: 0.65;
     }
 
     .photo-showcase {
@@ -465,6 +541,19 @@
       color: var(--muted);
       margin-top: 6px;
       text-align: center;
+    }
+
+    .fit-warning {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      display: none;
     }
 
     .rooms-gallery {
@@ -607,8 +696,11 @@
       .add-mat-btn,
       .custom-mat-form,
       .room-dim-input,
+      .move-btn,
       .qty-btn,
       .del-btn,
+      .plan-actions,
+      .btn-plan-bot,
       .secondary-actions,
       .btn-send {
         display: none !important;
@@ -846,7 +938,7 @@
   <div class="card">
     <div class="card-title" id="secRooms">🛋️ Длина и ширина комнат (авто м²) и количество</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
-      Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — площадь в <b>м²</b> посчитается автоматически. Количество меняйте кнопками <b>+ / −</b>.
+      Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — габариты дома и площадь в <b>м²</b> соберутся автоматически. Порядок меняйте кнопками <b>↑ / ↓</b>, количество — <b>+ / −</b>.
     </div>
 
     <div class="room-list" id="roomList"></div>
@@ -868,12 +960,19 @@
     <div class="visual-box">
       <svg id="planSvg" viewBox="0 0 380 348" width="100%" height="auto"></svg>
     </div>
+    <div class="plan-actions">
+      <button type="button" class="btn-plan-copy" id="copyPlanBtn" onclick="copyPlanImage()">🖼️ Копировать чертёж</button>
+      <button type="button" class="btn-plan-png" id="dlPngBtn" onclick="downloadPlanPng()">⬇️ Скачать PNG</button>
+      <button type="button" class="btn-plan-svg" id="dlSvgBtn" onclick="downloadPlanSvg()">📐 Скачать SVG</button>
+    </div>
+    <button type="button" class="btn-plan-bot" id="sendPlanBotBtn" onclick="sendPlanToBot()">📤 Отправить чертёж в бот</button>
     <div class="blueprint-legend">
       <span class="legend-item"><span class="legend-wall"></span><span id="legWall">Несущая стена</span></span>
       <span class="legend-item"><span class="legend-win"></span><span id="legWin">Окно (1.5×1.4 м)</span></span>
       <span class="legend-item"><span class="legend-door"></span><span id="legDoor">Дверь (0.9×2.1 м)</span></span>
       <span class="legend-item"><span class="legend-setback"></span><span id="legSetback">Отступы от границ</span></span>
     </div>
+    <div class="fit-warning" id="fitWarningBox"></div>
     <div class="visual-caption" id="planCaption"></div>
   </div>
 
@@ -931,7 +1030,7 @@
     </div>
     <div class="summary-row">
       <span id="lblTotalRooms">Всего комнат:</span>
-      <strong id="totalRoomsCount">4 комн.</strong>
+      <strong id="totalRoomsCount">5 комн.</strong>
     </div>
     <hr class="summary-divider" />
     <div class="summary-row">
@@ -1045,10 +1144,21 @@
         missingCustomMatAlert: "Введите название материала, количество > 0 и цену!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
         secRooms: "🛋️ Длина и ширина комнат (авто м²) и количество",
-        roomsHint: "Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — площадь в <b>м²</b> посчитается автоматически. Количество меняйте кнопками <b>+ / −</b>.",
+        roomsHint: "Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — габариты дома и площадь в <b>м²</b> соберутся автоматически. Порядок меняйте кнопками <b>↑ / ↓</b>, количество — <b>+ / −</b>.",
         newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Кабинет)",
         btnAddRoom: "+ Добавить",
         secPlan: "📐 Архитектурный чертёж плана и участка",
+        btnCopyPlan: "🖼️ Копировать чертёж",
+        btnCopiedPlan: "✅ Чертёж скопирован",
+        btnDlPng: "⬇️ Скачать PNG",
+        btnDlSvg: "📐 Скачать SVG",
+        btnSendPlanBot: "📤 Отправить чертёж в бот",
+        btnSendingPlanBot: "Отправка чертежа...",
+        sentPlanBotAlert: "📤 PNG-чертёж и расчёт отправлены в бот!",
+        sendPlanBotError: "Не удалось отправить чертёж в бот. Проверьте соединение или отправьте через форму ниже.",
+        planCopiedAlert: "🖼️ Чертёж скопирован в буфер обмена",
+        planDownloadedAlert: "⬇️ Чертёж скачан — файл сохранён на устройство",
+        planExportError: "Не удалось скопировать картинку напрямую. Чертёж скачан в виде файла PNG.",
         legWall: "Несущая стена",
         legWin: "Окно (1.5×1.4 м)",
         legDoor: "Дверь (0.9×2.1 м)",
@@ -1056,12 +1166,16 @@
         plotDim: (w, l) => `УЧАСТОК: ${w} м × ${l} м`,
         houseDimLine: (hw, hl) => `ДОМ: ${hw} м × ${hl} м`,
         doorTag: "ДВ 0.9×2.1",
+        entryTag: "ВХОД",
         winTag: "ОК 1.5×1.4",
+        roomOrdinal: (idx) => `${idx}-я комн.`,
         setbackFront: (m) => `ФРОНТ: ${m} м`,
         setbackBack: (m) => `ТЫЛ: ${m} м`,
         setbackSide: (m) => `${m} м`,
-        planCaption: (w, l, hw, hl, n, f, sFront, sBack, sLeft, sRight) =>
-          `Чертёж (${f} эт.): участок ${w}×${l} м, дом ${hw}×${hl} м (${n} комн.). Отступы: спереди ${sFront} м, сзади ${sBack} м, слева ${sLeft} м, справа ${sRight} м.`,
+        fitWarning: (hw, hl, maxW, maxL) =>
+          `⚠️ Внимание прорабу: по размерам комнат дом ${hw.toFixed(1)}×${hl.toFixed(1)} м превышает допустимую зону посадки на участке (${maxW.toFixed(1)}×${maxL.toFixed(1)} м с учётом отступов).`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
+          `Чертёж (${f} эт.): участок ${w}×${l} м, дом по осям ${hw}×${hl} м (пятно ${footprint} м², ${n} комн.). Отступы: спереди ${sFront} м, сзади ${sBack} м, слева ${sLeft} м, справа ${sRight} м.`,
         secHouseView: "🏡 Как выглядит готовый дом и комнаты",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Готовый дом • ${wall} • ${roof} • ${hw}×${hl} м (${fl})`,
@@ -1123,7 +1237,8 @@
           { name: "Гостиная", desc: "Зал для семьи и гостей" },
           { name: "Спальня", desc: "Уютная спальная комната" },
           { name: "Детская комната", desc: "Светлая детская комната" },
-          { name: "Кухня", desc: "Зона готовки и столовой" }
+          { name: "Кухня", desc: "Зона готовки и столовой" },
+          { name: "Коридор", desc: "Проходная зона по плану прораба" }
         ],
         customRoomDesc: "Комната по запросу заказчика",
         exportPlot: (w, l, hw, hl, area, f) => `Участок: ${w}×${l} м, дом: ${hw}×${hl} м (${area} м², ${f} эт.)`,
@@ -1196,10 +1311,21 @@
         missingCustomMatAlert: "Material nomi, miqdori (>0) va narxini kiriting!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
         secRooms: "🛋️ Xonalar uzunligi va kengligi (avto m²) hamda soni",
-        roomsHint: "Har bir xona <b>uzunligi (m)</b> va <b>kengligini (m)</b> kiriting — maydon <b>m²</b> avtomatik hisoblanadi. Soni <b>+ / −</b> tugmalari bilan.",
+        roomsHint: "Har bir xona <b>uzunligi (m)</b> va <b>kengligini (m)</b> kiriting — uy oʻlchamlari va <b>m²</b> avtomatik hisoblanadi. Tartibni <b>↑ / ↓</b>, sonini <b>+ / −</b> bilan oʻzgartiring.",
         newRoomPlaceholder: "Xona nomi (masalan: Garderob, Ish xonasi)",
         btnAddRoom: "+ Qoʻshish",
         secPlan: "📐 Arxitektura chizmasi: reja va yer",
+        btnCopyPlan: "🖼️ Chizmani nusxalash",
+        btnCopiedPlan: "✅ Chizma nusxalandi",
+        btnDlPng: "⬇️ PNG yuklash",
+        btnDlSvg: "📐 SVG yuklash",
+        btnSendPlanBot: "📤 Chizmani botga yuborish",
+        btnSendingPlanBot: "Chizma yuborilmoqda...",
+        sentPlanBotAlert: "📤 PNG chizma va hisob-kitob botga yuborildi!",
+        sendPlanBotError: "Chizmani botga yuborib boʻlmadi. Qayta urining yoki pastdagi forma orqali yuboring.",
+        planCopiedAlert: "🖼️ Chizma buferga nusxalandi",
+        planDownloadedAlert: "⬇️ Chizma yuklab olindi",
+        planExportError: "Rasmni toʻgʻridan-toʻgʻri nusxalab boʻlmadi. PNG fayl yuklab olindi.",
         legWall: "Koʻtaruvchi devor",
         legWin: "Deraza (1.5×1.4 m)",
         legDoor: "Eshik (0.9×2.1 m)",
@@ -1207,12 +1333,16 @@
         plotDim: (w, l) => `YER: ${w} m × ${l} m`,
         houseDimLine: (hw, hl) => `UY: ${hw} m × ${hl} m`,
         doorTag: "ESH 0.9×2.1",
+        entryTag: "KIRISH",
         winTag: "DER 1.5×1.4",
+        roomOrdinal: (idx) => `${idx}-xona`,
         setbackFront: (m) => `OLD: ${m} m`,
         setbackBack: (m) => `ORQA: ${m} m`,
         setbackSide: (m) => `${m} m`,
-        planCaption: (w, l, hw, hl, n, f, sFront, sBack, sLeft, sRight) =>
-          `Chizma (${f} qavat): yer ${w}×${l} m, uy ${hw}×${hl} m (${n} xona). Chegaradan: oldi ${sFront} m, orqasi ${sBack} m, chap ${sLeft} m, oʻng ${sRight} m.`,
+        fitWarning: (hw, hl, maxW, maxL) =>
+          `⚠️ Prorab uchun ogohlantirish: xonalar oʻlchami boʻyicha uy ${hw.toFixed(1)}×${hl.toFixed(1)} m ruxsat etilgan maydondan (${maxW.toFixed(1)}×${maxL.toFixed(1)} m, chekinishlar bilan) katta.`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
+          `Chizma (${f} qavat): yer ${w}×${l} m, uy oʻqlari ${hw}×${hl} m (maydon ${footprint} m², ${n} xona). Chegaradan: oldi ${sFront} m, orqasi ${sBack} m, chap ${sLeft} m, oʻng ${sRight} m.`,
         secHouseView: "🏡 Tayyor uy va xonalar koʻrinishi",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Tayyor uy • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
@@ -1274,7 +1404,8 @@
           { name: "Mehmonxona", desc: "Oila va mehmonlar uchun zal" },
           { name: "Yotoqxona", desc: "Qulay yotoq xonasi" },
           { name: "Bolalar xonasi", desc: "Yorugʻ bolalar xonasi" },
-          { name: "Oshxona", desc: "Ovqat tayyorlash va ovqatlanish zonasi" }
+          { name: "Oshxona", desc: "Ovqat tayyorlash va ovqatlanish zonasi" },
+          { name: "Yoʻlak / Koridor", desc: "Prorab rejasiga koʻra oʻtish qismi" }
         ],
         customRoomDesc: "Buyurtmachi soʻroviga koʻra xona",
         exportPlot: (w, l, hw, hl, area, f) => `Yer: ${w}×${l} m, uy: ${hw}×${hl} m (${area} m², ${f} qavat)`,
@@ -1347,10 +1478,21 @@
         missingCustomMatAlert: "Enter material name, quantity (>0), and price!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
         secRooms: "🛋️ Room length & width (auto m²) & count",
-        roomsHint: "Enter <b>length (m)</b> and <b>width (m)</b> for each room — area in <b>m²</b> calculates automatically. Adjust count with <b>+ / −</b>.",
+        roomsHint: "Enter <b>length (m)</b> and <b>width (m)</b> for each room — house dimensions and area in <b>m²</b> build automatically. Reorder with <b>↑ / ↓</b>, adjust count with <b>+ / −</b>.",
         newRoomPlaceholder: "Room name (e.g.: Dressing room, Study)",
         btnAddRoom: "+ Add",
         secPlan: "📐 Architectural floor & plot blueprint",
+        btnCopyPlan: "🖼️ Copy blueprint",
+        btnCopiedPlan: "✅ Blueprint copied",
+        btnDlPng: "⬇️ Download PNG",
+        btnDlSvg: "📐 Download SVG",
+        btnSendPlanBot: "📤 Send blueprint to bot",
+        btnSendingPlanBot: "Sending blueprint...",
+        sentPlanBotAlert: "📤 PNG blueprint and estimate sent to bot!",
+        sendPlanBotError: "Could not send blueprint to bot. Try again or submit via the form below.",
+        planCopiedAlert: "🖼️ Blueprint image copied to clipboard",
+        planDownloadedAlert: "⬇️ Blueprint downloaded to your device",
+        planExportError: "Could not copy image directly. Downloaded PNG file instead.",
         legWall: "Structural wall",
         legWin: "Window (1.5×1.4 m)",
         legDoor: "Door (0.9×2.1 m)",
@@ -1358,12 +1500,16 @@
         plotDim: (w, l) => `PLOT: ${w} m × ${l} m`,
         houseDimLine: (hw, hl) => `HOUSE: ${hw} m × ${hl} m`,
         doorTag: "DR 0.9×2.1",
+        entryTag: "ENTRY",
         winTag: "WN 1.5×1.4",
+        roomOrdinal: (idx) => `Rm ${idx}`,
         setbackFront: (m) => `FRONT: ${m} m`,
         setbackBack: (m) => `REAR: ${m} m`,
         setbackSide: (m) => `${m} m`,
-        planCaption: (w, l, hw, hl, n, f, sFront, sBack, sLeft, sRight) =>
-          `Blueprint (${f} fl.): plot ${w}×${l} m, house ${hw}×${hl} m (${n} rooms). Setbacks: front ${sFront} m, rear ${sBack} m, left ${sLeft} m, right ${sRight} m.`,
+        fitWarning: (hw, hl, maxW, maxL) =>
+          `⚠️ Foreman notice: room-assembled house ${hw.toFixed(1)}×${hl.toFixed(1)} m exceeds allowable buildable zone (${maxW.toFixed(1)}×${maxL.toFixed(1)} m with setbacks).`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
+          `Blueprint (${f} fl.): plot ${w}×${l} m, house axes ${hw}×${hl} m (footprint ${footprint} m², ${n} rooms). Setbacks: front ${sFront} m, rear ${sBack} m, left ${sLeft} m, right ${sRight} m.`,
         secHouseView: "🏡 Finished house & rooms preview",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Finished house • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
@@ -1425,7 +1571,8 @@
           { name: "Living room", desc: "Family and guest hall" },
           { name: "Bedroom", desc: "Cozy bedroom" },
           { name: "Kids room", desc: "Bright children's room" },
-          { name: "Kitchen", desc: "Cooking and dining area" }
+          { name: "Kitchen", desc: "Cooking and dining area" },
+          { name: "Corridor", desc: "Hallway laid out per foreman" }
         ],
         customRoomDesc: "Custom room per client request",
         exportPlot: (w, l, hw, hl, area, f) => `Plot: ${w}×${l} m, house: ${hw}×${hl} m (${area} m², ${f} fl.)`,
@@ -1483,11 +1630,18 @@
       { id: 1, key: "living", count: 1, lengthM: 5.5, widthM: 4.0, color: "#2563eb", customName: "", customDesc: "" },
       { id: 2, key: "bedroom", count: 1, lengthM: 4.5, widthM: 3.4, color: "#7c3aed", customName: "", customDesc: "" },
       { id: 3, key: "kids", count: 1, lengthM: 4.0, widthM: 3.2, color: "#ec4899", customName: "", customDesc: "" },
-      { id: 4, key: "kitchen", count: 1, lengthM: 4.0, widthM: 3.0, color: "#ea580c", customName: "", customDesc: "" }
+      { id: 4, key: "kitchen", count: 1, lengthM: 4.0, widthM: 3.0, color: "#ea580c", customName: "", customDesc: "" },
+      { id: 5, key: "hall", count: 1, lengthM: 4.5, widthM: 1.5, color: "#0891b2", customName: "", customDesc: "" }
     ];
 
-    let nextRoomId = 5;
+    let nextRoomId = 6;
     let latestEstimate = { total: 0, materialsTotal: 0, laborTotal: 0, text: "" };
+
+    function isCorridorRoom(r) {
+      if (r.key === "hall") return true;
+      const name = String(r.customName || getRoomDisplayName(r)).toLowerCase();
+      return name.includes("коридор") || name.includes("холл") || name.includes("yoʻlak") || name.includes("corridor") || name.includes("hall");
+    }
 
     function getRoomAreaM2(r) {
       const l = Math.max(0.5, parseFloat(r.lengthM) || 0);
@@ -1498,15 +1652,54 @@
     function getRoomDisplayName(r) {
       if (r.customName) return r.customName;
       const t = I18N[currentLang].defaultRooms;
-      const map = { living: t[0].name, bedroom: t[1].name, kids: t[2].name, kitchen: t[3].name };
+      const map = { living: t[0].name, bedroom: t[1].name, kids: t[2].name, kitchen: t[3].name, hall: t[4].name };
       return map[r.key] || r.key;
     }
 
     function getRoomDisplayDesc(r) {
       if (r.customDesc) return r.customDesc;
       const t = I18N[currentLang].defaultRooms;
-      const map = { living: t[0].desc, bedroom: t[1].desc, kids: t[2].desc, kitchen: t[3].desc };
+      const map = { living: t[0].desc, bedroom: t[1].desc, kids: t[2].desc, kitchen: t[3].desc, hall: t[4].desc };
       return map[r.key] || I18N[currentLang].customRoomDesc;
+    }
+
+    function computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, wallThickness) {
+      const wt = Math.max(0.1, parseFloat(wallThickness) || 0.38);
+      const perFloorCount = floors === 2 ? Math.max(1, Math.ceil(expandedRooms.length / 2)) : expandedRooms.length;
+      const activeList = expandedRooms.slice(0, perFloorCount);
+
+      const n = Math.max(1, activeList.length);
+      const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
+      const rowsCount = Math.ceil(n / cols);
+
+      let maxColW = 0;
+      for (let c = 0; c < cols; c++) {
+        let colMaxL = 0;
+        for (let r = 0; r < rowsCount; r++) {
+          const rm = activeList[r * cols + c];
+          if (rm) colMaxL = Math.max(colMaxL, Math.max(1.2, parseFloat(rm.lengthM) || 3.5));
+        }
+        maxColW += colMaxL;
+      }
+
+      let maxRowH = 0;
+      for (let r = 0; r < rowsCount; r++) {
+        let rowMaxW = 0;
+        for (let c = 0; c < cols; c++) {
+          const rm = activeList[r * cols + c];
+          if (rm) rowMaxW = Math.max(rowMaxW, Math.max(1.2, parseFloat(rm.widthM) || 3.0));
+        }
+        maxRowH += rowMaxW;
+      }
+
+      const hw = Number(Math.max(3.0, maxColW + (cols + 1) * wt).toFixed(1));
+      const hl = Number(Math.max(3.0, maxRowH + (rowsCount + 1) * wt).toFixed(1));
+
+      const maxBuildableW = Math.max(2.0, plotW - (BUILDER_PARAMS.setbackLeft + BUILDER_PARAMS.setbackRight));
+      const maxBuildableL = Math.max(2.0, plotL - (BUILDER_PARAMS.setbackFront + BUILDER_PARAMS.setbackBack));
+      const fitsOnPlot = hw <= maxBuildableW + 0.05 && hl <= maxBuildableL + 0.05;
+
+      return { hw, hl, maxBuildableW, maxBuildableL, fitsOnPlot };
     }
 
     function rebuildSelectOptions() {
@@ -1607,6 +1800,10 @@
       document.getElementById("btnAddRoom").textContent = t.btnAddRoom;
 
       document.getElementById("secPlan").textContent = t.secPlan;
+      document.getElementById("copyPlanBtn").textContent = t.btnCopyPlan;
+      document.getElementById("dlPngBtn").textContent = t.btnDlPng;
+      document.getElementById("dlSvgBtn").textContent = t.btnDlSvg;
+      document.getElementById("sendPlanBotBtn").textContent = t.btnSendPlanBot;
       document.getElementById("legWall").textContent = t.legWall;
       document.getElementById("legWin").textContent = t.legWin;
       document.getElementById("legDoor").textContent = t.legDoor;
@@ -1880,6 +2077,17 @@
       }
     }
 
+    function moveRoom(id, delta) {
+      const idx = rooms.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= rooms.length) return;
+      const temp = rooms[idx];
+      rooms[idx] = rooms[targetIdx];
+      rooms[targetIdx] = temp;
+      updateAll();
+    }
+
     function changeRoomCount(id, delta) {
       const idx = rooms.findIndex(r => r.id === id);
       if (idx === -1) return;
@@ -1937,9 +2145,11 @@
 
     function renderRoomList() {
       const box = document.getElementById("roomList");
-      box.innerHTML = rooms.map(r => {
+      box.innerHTML = rooms.map((r, idx) => {
         const displayName = getRoomDisplayName(r);
         const areaM2 = getRoomAreaM2(r);
+        const isFirst = idx === 0;
+        const isLast = idx === rooms.length - 1;
         return `
           <div class="room-item">
             <div class="room-name-wrap">
@@ -1971,6 +2181,8 @@
               <span class="room-area-badge">${areaM2} м²</span>
             </div>
             <div class="qty-controls">
+              <button type="button" class="move-btn" title="Вверх" ${isFirst ? "disabled" : ""} onclick="moveRoom(${r.id}, -1)">↑</button>
+              <button type="button" class="move-btn" title="Вниз" ${isLast ? "disabled" : ""} onclick="moveRoom(${r.id}, 1)">↓</button>
               <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
               <span class="qty-val">${r.count}</span>
               <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, 1)">+</button>
@@ -2010,18 +2222,21 @@
 
       const expandedRooms = [];
       let totalRoomsQty = 0;
-      let rawRoomsArea = 0;
+      let roomNumCounter = 0;
 
       rooms.forEach(r => {
         const baseName = getRoomDisplayName(r);
         const desc = getRoomDisplayDesc(r);
         const areaPerOne = getRoomAreaM2(r);
+        const corridor = isCorridorRoom(r);
         totalRoomsQty += r.count;
-        rawRoomsArea += r.count * areaPerOne;
         for (let i = 1; i <= r.count; i++) {
           const label = r.count > 1 ? `${baseName} ${i}` : baseName;
+          const ordinal = corridor ? "" : t.roomOrdinal(++roomNumCounter);
           expandedRooms.push({
             title: label,
+            ordinal,
+            isCorridor: corridor,
             color: r.color,
             area: areaPerOne,
             lengthM: r.lengthM,
@@ -2031,16 +2246,22 @@
         }
       });
 
-      const stairFactor = floors === 2 ? 1.32 : 1.22;
-      const maxTotalArea = Math.max(24, plotW * plotL * 0.65 * floors);
-      const totalHouseArea = Math.min(maxTotalArea, Math.max(24, Math.round(rawRoomsArea * stairFactor)));
-
-      const footprintArea = totalHouseArea / floors;
-      const ratio = plotW / plotL;
-      const hw = Number(Math.min(plotW * 0.85, Math.sqrt(footprintArea * ratio)).toFixed(1));
-      const hl = Number(Math.min(plotL * 0.8, footprintArea / Math.max(2, hw)).toFixed(1));
+      const dims = computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, BUILDER_PARAMS.wallThickness);
+      const hw = dims.hw;
+      const hl = dims.hl;
       const actualFootprint = Math.round(hw * hl);
       const actualTotalArea = Math.round(actualFootprint * floors);
+
+      const warnBox = document.getElementById("fitWarningBox");
+      if (warnBox) {
+        if (!dims.fitsOnPlot) {
+          warnBox.style.display = "block";
+          warnBox.textContent = t.fitWarning(hw, hl, dims.maxBuildableW, dims.maxBuildableL);
+        } else {
+          warnBox.style.display = "none";
+          warnBox.textContent = "";
+        }
+      }
 
       const wallInfo = BASE_RATES.wall[wallKey];
       const roofInfo = BASE_RATES.roof[roofKey];
@@ -2163,7 +2384,7 @@
       document.getElementById("laborTotalRow").innerText = `${fmtNum(laborTotal)} ${cur}`;
       document.getElementById("grandTotal").innerText = `${fmtNum(grandTotal)} ${cur}`;
 
-      drawPlanSvg(plotW, plotL, hw, hl, floors, expandedRooms, t);
+      drawPlanSvg(plotW, plotL, hw, hl, actualFootprint, floors, expandedRooms, t);
       updateHousePhotoView(hw, hl, floors, t.walls[wallKey], t.roofs[roofKey], t.floorShort(floors), wallInfo, roofInfo, t);
       renderRoomsGallery(expandedRooms);
 
@@ -2176,21 +2397,62 @@
         laborTotal: Math.round(laborTotal),
         text:
           `${t.exportPlot(plotW, plotL, hw, hl, actualTotalArea, floors)}\n` +
-          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м²)`).join(", "))}\n\n` +
+          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.ordinal ? x.ordinal + " " : ""}${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м²)`).join(", "))}\n\n` +
           `${t.exportMatHeader}\n${matText}\n${t.subtotalMat}: ${fmtNum(materialsTotal)} ${cur}\n\n` +
           `${t.exportLaborHeader}\n${laborText}\n${t.subtotalLabor}: ${fmtNum(laborTotal)} ${cur}\n\n` +
           `${t.exportGrandTotal}: ${fmtNum(grandTotal)} ${cur}`
       };
     }
 
-    function drawPlanSvg(plotW, plotL, hw, hl, floors, expandedRooms, t) {
+    function drawDoorSymbol(x, y, span, orient) {
+      if (orient === "h") {
+        return `
+          <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/>
+          <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.85).toFixed(1)}" y2="${(y - span * 0.5).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/>
+          <path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.85).toFixed(1)} ${(y - span * 0.5).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>
+        `;
+      }
+      return `
+        <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + span).toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/>
+        <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.5).toFixed(1)}" y2="${(y + span * 0.85).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/>
+        <path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.5).toFixed(1)} ${(y + span * 0.85).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>
+      `;
+    }
+
+    function drawWindowSymbol(x, y, len, orient, labelText) {
+      if (orient === "top") {
+        return `
+          <rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
+          <line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
+          ${labelText ? `<text x="${x.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#0369a1">${escapeXml(labelText)}</text>` : ""}
+        `;
+      }
+      if (orient === "bottom") {
+        return `
+          <rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
+          <line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
+        `;
+      }
+      if (orient === "left") {
+        return `
+          <rect x="${(x - 2.6).toFixed(1)}" y="${(y - len / 2).toFixed(1)}" width="5.2" height="${len.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
+          <line x1="${(x - 2.6).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 2.6).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
+        `;
+      }
+      return `
+        <rect x="${(x - 2.6).toFixed(1)}" y="${(y - len / 2).toFixed(1)}" width="5.2" height="${len.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
+        <line x1="${(x - 2.6).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 2.6).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
+      `;
+    }
+
+    function drawPlanSvg(plotW, plotL, hw, hl, actualFootprint, floors, expandedRooms, t) {
       const svg = document.getElementById("planSvg");
       const W = 380;
       const H = 348;
 
       const padLeft = 42;
       const padRight = 32;
-      const padTop = 36;
+      const padTop = 38;
       const padBottom = 46;
 
       const availW = W - padLeft - padRight;
@@ -2202,8 +2464,8 @@
       const px = padLeft + (availW - pw) / 2;
       const py = padTop + (availH - ph) / 2;
 
-      const dw = Math.min(pw * 0.78, Math.max(82, (hw / Math.max(1, plotW)) * pw));
-      const dh = Math.min(ph * 0.72, Math.max(70, (hl / Math.max(1, plotL)) * ph));
+      const dw = Math.min(pw * 0.86, Math.max(96, (hw / Math.max(1, plotW)) * pw));
+      const dh = Math.min(ph * 0.82, Math.max(84, (hl / Math.max(1, plotL)) * ph));
       const dx = px + (pw - dw) / 2;
       const dy = py + (ph - dh) / 2;
 
@@ -2237,80 +2499,107 @@
         <line x1="${(px + pw).toFixed(1)}" y1="${(midY - 3).toFixed(1)}" x2="${(px + pw).toFixed(1)}" y2="${(midY + 3).toFixed(1)}" stroke="#dc2626" stroke-width="1.2"/>
         <text x="${((dx + dw + px + pw) / 2).toFixed(1)}" y="${(midY - 4).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackSide(sRight))}</text>
 
-        <line x1="${(dx + dw * 0.2).toFixed(1)}" y1="${py.toFixed(1)}" x2="${(dx + dw * 0.2).toFixed(1)}" y2="${dy.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
-        <text x="${(dx + dw * 0.2 + 4).toFixed(1)}" y="${((py + dy) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackBack(sBack))}</text>
+        <line x1="${(dx + dw * 0.14).toFixed(1)}" y1="${py.toFixed(1)}" x2="${(dx + dw * 0.14).toFixed(1)}" y2="${dy.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <text x="${(dx + dw * 0.14 + 4).toFixed(1)}" y="${((py + dy) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackBack(sBack))}</text>
 
-        <line x1="${(dx + dw * 0.82).toFixed(1)}" y1="${(dy + dh).toFixed(1)}" x2="${(dx + dw * 0.82).toFixed(1)}" y2="${(py + ph).toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
-        <text x="${(dx + dw * 0.82 + 4).toFixed(1)}" y="${((dy + dh + py + ph) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackFront(sFront))}</text>
+        <line x1="${(dx + dw * 0.85).toFixed(1)}" y1="${(dy + dh).toFixed(1)}" x2="${(dx + dw * 0.85).toFixed(1)}" y2="${(py + ph).toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <text x="${(dx + dw * 0.85 + 4).toFixed(1)}" y="${((dy + dh + py + ph) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackFront(sFront))}</text>
       `;
 
       const n = Math.max(1, expandedRooms.length);
       const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
-      const rows = Math.ceil(n / cols);
-      const cw = dw / cols;
-      const ch = dh / rows;
+      const rowsCount = Math.ceil(n / cols);
+
+      const colWeights = [];
+      for (let c = 0; c < cols; c++) {
+        let wMax = 0;
+        for (let r = 0; r < rowsCount; r++) {
+          const rm = expandedRooms[r * cols + c];
+          if (rm) wMax = Math.max(wMax, Math.max(1.0, parseFloat(rm.lengthM) || 3.5));
+        }
+        colWeights.push(wMax || 1);
+      }
+      const sumColW = colWeights.reduce((a, b) => a + b, 0) || 1;
+
+      const rowWeights = [];
+      for (let r = 0; r < rowsCount; r++) {
+        let hMax = 0;
+        for (let c = 0; c < cols; c++) {
+          const rm = expandedRooms[r * cols + c];
+          if (rm) hMax = Math.max(hMax, Math.max(1.0, parseFloat(rm.widthM) || 3.0));
+        }
+        rowWeights.push(hMax || 1);
+      }
+      const sumRowH = rowWeights.reduce((a, b) => a + b, 0) || 1;
 
       let cells = "";
       let internalDoors = "";
+      let windowsSvg = "";
 
-      expandedRooms.forEach((rm, idx) => {
-        const c = idx % cols;
-        const r = Math.floor(idx / cols);
-        const rx = dx + c * cw;
-        const ry = dy + r * ch;
+      const winLenH = Math.min(20, Math.max(12, dw * 0.15));
+      const winLenV = Math.min(18, Math.max(11, dh * 0.16));
 
-        const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²)`;
-        const nameFont = n > 6 ? 8 : 9.5;
-        const dimFont = n > 6 ? 6.6 : 7.4;
+      let curY = dy;
+      for (let r = 0; r < rowsCount; r++) {
+        const ch = (rowWeights[r] / sumRowH) * dh;
+        let curX = dx;
 
-        cells += `
-          <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="0.14" stroke="#334155" stroke-width="1.2"/>
-          <text x="${(rx + cw / 2).toFixed(1)}" y="${(ry + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${nameFont}" font-weight="800" fill="#0f172a">${escapeXml(rm.title)}</text>
-          <text x="${(rx + cw / 2).toFixed(1)}" y="${(ry + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${dimFont}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>
-        `;
+        for (let c = 0; c < cols; c++) {
+          const cw = (colWeights[c] / sumColW) * dw;
+          const idx = r * cols + c;
+          const rm = expandedRooms[idx];
 
-        const doorSpan = Math.min(18, Math.max(11, cw * 0.24));
-        if (c < cols - 1) {
-          const doorX = rx + cw;
-          const doorY = ry + Math.min(ch - doorSpan - 4, Math.max(4, ch * 0.35));
-          internalDoors += `
-            <line x1="${doorX.toFixed(1)}" y1="${doorY.toFixed(1)}" x2="${doorX.toFixed(1)}" y2="${(doorY + doorSpan).toFixed(1)}" stroke="#f8fafc" stroke-width="3"/>
-            <line x1="${doorX.toFixed(1)}" y1="${doorY.toFixed(1)}" x2="${(doorX - doorSpan * 0.85).toFixed(1)}" y2="${(doorY + doorSpan * 0.45).toFixed(1)}" stroke="#b45309" stroke-width="1.4"/>
-            <path d="M ${doorX.toFixed(1)} ${doorY.toFixed(1)} A ${doorSpan} ${doorSpan} 0 0 1 ${(doorX - doorSpan * 0.85).toFixed(1)} ${(doorY + doorSpan * 0.45).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.9" stroke-dasharray="2,2"/>
-          `;
+          if (rm) {
+            const titleLine = rm.ordinal ? `${rm.ordinal} ${rm.title}` : rm.title;
+            const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²)`;
+            const nameFont = n > 6 ? 7.4 : 8.6;
+            const dimFont = n > 6 ? 6.1 : 6.9;
+
+            cells += `
+              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="0.15" stroke="#1e293b" stroke-width="1.35"/>
+              <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${nameFont}" font-weight="800" fill="#0f172a">${escapeXml(titleLine)}</text>
+              <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${dimFont}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>
+            `;
+
+            const doorSpan = Math.min(15, Math.max(9, Math.min(cw, ch) * 0.28));
+            if (c < cols - 1) {
+              internalDoors += drawDoorSymbol(curX + cw, curY + Math.max(4, ch * 0.35), doorSpan, "v");
+            } else if (r < rowsCount - 1) {
+              internalDoors += drawDoorSymbol(curX + Math.max(4, cw * 0.35), curY + ch, doorSpan, "h");
+            }
+
+            if (!rm.isCorridor && ch >= 22 && cw >= 22) {
+              if (r === 0) {
+                windowsSvg += drawWindowSymbol(curX + cw * 0.5, dy, winLenH, "top", idx === 0 ? t.winTag : "");
+              } else if (r === rowsCount - 1) {
+                windowsSvg += drawWindowSymbol(curX + cw * 0.72, dy + dh, winLenH, "bottom", "");
+              }
+              if (c === 0) {
+                windowsSvg += drawWindowSymbol(dx, curY + ch * 0.5, winLenV, "left", "");
+              } else if (c === cols - 1) {
+                windowsSvg += drawWindowSymbol(dx + dw, curY + ch * 0.5, winLenV, "right", "");
+              }
+            }
+          }
+
+          curX += cw;
         }
-      });
 
-      const entryDoorW = Math.min(22, Math.max(14, dw * 0.16));
-      const entryDoorX = dx + dw / 2 - entryDoorW / 2;
+        curY += ch;
+      }
+
+      const entryDoorW = Math.min(22, Math.max(14, dw * 0.15));
+      const entryDoorX = dx + dw * 0.55 - entryDoorW / 2;
       const entryDoorY = dy + dh;
 
       const entryDoorSvg = `
-        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW).toFixed(1)}" y2="${entryDoorY.toFixed(1)}" stroke="#f0fdf4" stroke-width="4.5"/>
-        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW * 0.85).toFixed(1)}" y2="${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" stroke="#b45309" stroke-width="1.6"/>
+        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW).toFixed(1)}" y2="${entryDoorY.toFixed(1)}" stroke="#ffffff" stroke-width="4.8"/>
+        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW * 0.85).toFixed(1)}" y2="${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" stroke="#b45309" stroke-width="1.65"/>
         <path d="M ${entryDoorX.toFixed(1)} ${entryDoorY.toFixed(1)} A ${entryDoorW} ${entryDoorW} 0 0 1 ${(entryDoorX + entryDoorW * 0.85).toFixed(1)} ${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1" stroke-dasharray="2.5,2"/>
-        <text x="${(entryDoorX + entryDoorW / 2).toFixed(1)}" y="${(entryDoorY - 4).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="800" fill="#92400e">${escapeXml(t.doorTag)}</text>
+        <text x="${(entryDoorX + entryDoorW / 2).toFixed(1)}" y="${(entryDoorY + 10).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#92400e">${escapeXml(t.entryTag)} • ${escapeXml(t.doorTag)}</text>
       `;
 
-      const winW = Math.min(24, Math.max(15, dw * 0.18));
-      const winLeftX = dx + dw * 0.22 - winW / 2;
-      const winRightX = dx + dw * 0.78 - winW / 2;
-      const winSideH = Math.min(22, Math.max(14, dh * 0.2));
-      const winSideY = dy + dh * 0.45 - winSideH / 2;
-
-      const windowsSvg = `
-        <rect x="${winLeftX.toFixed(1)}" y="${(dy - 2.5).toFixed(1)}" width="${winW.toFixed(1)}" height="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
-        <line x1="${(winLeftX + winW / 2).toFixed(1)}" y1="${(dy - 2.5).toFixed(1)}" x2="${(winLeftX + winW / 2).toFixed(1)}" y2="${(dy + 2.5).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-        <text x="${(winLeftX + winW / 2).toFixed(1)}" y="${(dy - 5).toFixed(1)}" text-anchor="middle" font-size="7" font-weight="800" fill="#0369a1">${escapeXml(t.winTag)}</text>
-
-        <rect x="${winRightX.toFixed(1)}" y="${(dy - 2.5).toFixed(1)}" width="${winW.toFixed(1)}" height="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
-        <line x1="${(winRightX + winW / 2).toFixed(1)}" y1="${(dy - 2.5).toFixed(1)}" x2="${(winRightX + winW / 2).toFixed(1)}" y2="${(dy + 2.5).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-
-        <rect x="${(dx - 2.5).toFixed(1)}" y="${winSideY.toFixed(1)}" width="5" height="${winSideH.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
-        <line x1="${(dx - 2.5).toFixed(1)}" y1="${(winSideY + winSideH / 2).toFixed(1)}" x2="${(dx + 2.5).toFixed(1)}" y2="${(winSideY + winSideH / 2).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-      `;
-
-      const houseDimTopY = dy - 13;
+      const houseDimTopY = dy - 14;
       const houseDimLeftX = dx - 11;
 
       const dimensionsSvg = `
@@ -2352,14 +2641,157 @@
         ${entryDoorSvg}
         ${dimensionsSvg}
 
-        <text x="${(px + pw / 2).toFixed(1)}" y="${Math.min(H - 6, py + ph + 18).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">
+        <text x="${(px + pw / 2).toFixed(1)}" y="${Math.min(H - 6, py + ph + 20).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">
           ${escapeXml(t.plotDim(plotW, plotL))}
         </text>
       `;
 
       document.getElementById("planCaption").innerText = t.planCaption(
-        plotW, plotL, hw, hl, n, floors, sFront, sBack, sLeft, sRight
+        plotW, plotL, hw, hl, actualFootprint, expandedRooms.length, floors, sFront, sBack, sLeft, sRight
       );
+    }
+
+    function serializePlanSvg() {
+      const svg = document.getElementById("planSvg");
+      if (!svg) return "";
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(svg);
+      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      return source;
+    }
+
+    function triggerFileDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function renderPlanToPngBlob(scale = 2) {
+      return new Promise((resolve, reject) => {
+        const source = serializePlanSvg();
+        if (!source) return reject(new Error("Empty SVG"));
+        const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          canvas.width = 380 * scale;
+          canvas.height = 348 * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(function (pngBlob) {
+            if (pngBlob) resolve(pngBlob);
+            else reject(new Error("Canvas toBlob failed"));
+          }, "image/png");
+        };
+        img.onerror = function (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    function downloadPlanSvg() {
+      const t = I18N[currentLang];
+      const source = serializePlanSvg();
+      if (!source) return;
+      const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+      triggerFileDownload(blob, "chertezh-doma.svg");
+      if (tg?.showAlert) tg.showAlert(t.planDownloadedAlert);
+    }
+
+    async function downloadPlanPng() {
+      const t = I18N[currentLang];
+      try {
+        const pngBlob = await renderPlanToPngBlob(2);
+        triggerFileDownload(pngBlob, "chertezh-doma.png");
+        if (tg?.showAlert) tg.showAlert(t.planDownloadedAlert);
+      } catch (e) {
+        alert(t.copyError);
+      }
+    }
+
+    async function copyPlanImage() {
+      const t = I18N[currentLang];
+      const btn = document.getElementById("copyPlanBtn");
+      try {
+        const pngBlob = await renderPlanToPngBlob(2);
+        if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+          btn.innerText = t.btnCopiedPlan;
+          setTimeout(() => { btn.innerText = I18N[currentLang].btnCopyPlan; }, 2000);
+          if (tg?.showAlert) tg.showAlert(t.planCopiedAlert);
+          return;
+        }
+        triggerFileDownload(pngBlob, "chertezh-doma.png");
+        alert(t.planExportError);
+      } catch (e) {
+        try {
+          const pngBlob = await renderPlanToPngBlob(2);
+          triggerFileDownload(pngBlob, "chertezh-doma.png");
+          alert(t.planExportError);
+        } catch (err) {
+          alert(t.copyError);
+        }
+      }
+    }
+
+    async function sendPlanToBot() {
+      const t = I18N[currentLang];
+      const btn = document.getElementById("sendPlanBotBtn");
+      btn.disabled = true;
+      btn.innerText = t.btnSendingPlanBot;
+
+      try {
+        const pngBlob = await renderPlanToPngBlob(2);
+        const tgUser = tg?.initDataUnsafe?.user;
+        const clientName = document.getElementById("clientName").value.trim() || tgUser?.first_name || "Telegram User";
+        const clientPhone = document.getElementById("clientPhone").value.trim() || (tgUser?.id ? `tg:${tgUser.id}` : "");
+
+        const formData = new FormData();
+        formData.append("owner_slug", ownerSlug);
+        formData.append("client_name", clientName);
+        formData.append("client_phone", clientPhone);
+        formData.append("tg_user_id", tgUser?.id ? String(tgUser.id) : "");
+        formData.append("calc_summary", latestEstimate.text || "");
+        formData.append("total_price", String(latestEstimate.total || 0));
+        formData.append("plan_png", pngBlob, "chertezh-doma.png");
+
+        const res = await fetch(`${API_BASE}/api/lead`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        if (tg?.showAlert) {
+          tg.showAlert(t.sentPlanBotAlert);
+        } else {
+          alert(t.sentPlanBotAlert);
+        }
+      } catch (e) {
+        if (tg?.showAlert) {
+          tg.showAlert(t.sendPlanBotError);
+        } else {
+          alert(t.sendPlanBotError);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerText = I18N[currentLang].btnSendPlanBot;
+      }
     }
 
     function updateHousePhotoView(hw, hl, floors, wallLabel, roofLabel, floorShortLabel, wallInfo, roofInfo, t) {
@@ -2381,7 +2813,7 @@
       const box = document.getElementById("roomsGallery");
       box.innerHTML = expandedRooms.map(rm => `
         <div class="room-card" style="background: linear-gradient(135deg, ${rm.color}, #1e293b);">
-          <strong>${escapeXml(rm.title)}</strong>
+          <strong>${escapeXml(rm.ordinal ? `${rm.ordinal} • ${rm.title}` : rm.title)}</strong>
           <div>${rm.lengthM} × ${rm.widthM} м • ≈ ${rm.area} m²</div>
           <div style="opacity:0.9; margin-top:3px;">${escapeXml(rm.desc)}</div>
         </div>
@@ -2432,8 +2864,9 @@
 
     async function sendLead() {
       const t = I18N[currentLang];
-      const name = document.getElementById("clientName").value.trim();
-      const phone = document.getElementById("clientPhone").value.trim();
+      const tgUser = tg?.initDataUnsafe?.user;
+      const name = document.getElementById("clientName").value.trim() || tgUser?.first_name || "";
+      const phone = document.getElementById("clientPhone").value.trim() || (tgUser?.id ? `tg:${tgUser.id}` : "");
       if (!name || !phone) {
         alert(t.missingContactAlert);
         return;
@@ -2447,7 +2880,7 @@
         owner_slug: ownerSlug,
         client_name: name,
         client_phone: phone,
-        tg_user_id: tg?.initDataUnsafe?.user?.id || null,
+        tg_user_id: tgUser?.id || null,
         calc_summary: latestEstimate.text,
         total_price: latestEstimate.total
       };
