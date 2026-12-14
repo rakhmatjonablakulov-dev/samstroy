@@ -1,552 +1,240 @@
 import asyncio
-import html
 import json
-import logging
 import os
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Optional
 
-import asyncpg
-from aiogram import Bot, Dispatcher, F, Router
-from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import (
-    CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    KeyboardButton,
-    LabeledPrice,
-    Message,
-    PreCheckoutQuery,
-    ReplyKeyboardMarkup,
-    WebAppInfo,
-)
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-# --- НАСТРОЙКИ (задаются в Environment Variables на Render) ---
-BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВЬ_СВОЙ_ТОКЕН_БОТА")
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:pass@host:5432/dbname")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://samstroy.onrender.com")
-SUPER_ADMIN_ID = int(os.getenv("SUPER_ADMIN_ID", "123456789"))
+from aiogram import Bot, Dispatcher, Router, F
+from aiogram.filters import Command, CommandStart
+from aiogram.types import (
+    Message,
+    CallbackQuery,
+    LabeledPrice,
+    PreCheckoutQuery,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    BufferedInputFile,
+)
 
-# Оплата от прорабов супер-админу (Telegram Stars = "XTR", provider_token = "")
-PAYMENT_PROVIDER_TOKEN = os.getenv("PAYMENT_PROVIDER_TOKEN", "")
-CURRENCY = os.getenv("CURRENCY", "XTR")
-FREE_TRIAL_DAYS = 7
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+ADMIN_TG_ID = int(os.getenv("ADMIN_TG_ID", "0") or "0")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://rakhmatjonablakulov-dev.github.io/").strip()
+
+if not BOT_TOKEN:
+    raise RuntimeError("BOT_TOKEN is not set in environment variables")
 
 TARIFFS = {
-    "sub_30": {"title": "Доступ к боту — 30 дней", "days": 30, "amount": 100},
-    "sub_90": {"title": "Доступ к боту — 90 дней", "days": 90, "amount": 270},
+    "month_30": {
+        "id": "month_30",
+        "title": "30 дней — Базовый",
+        "days": 30,
+        "stars": 150,
+        "fiat_kzt": 1500,
+        "description": "Доступ к калькулятору дома, чертежам и выгрузке сметы на 30 дней.",
+    },
+    "quarter_90": {
+        "id": "quarter_90",
+        "title": "90 дней — Прораб",
+        "days": 90,
+        "stars": 390,
+        "fiat_kzt": 3900,
+        "description": "Расширенный доступ для прораба и бригады на 90 дней.",
+    },
+    "year_365": {
+        "id": "year_365",
+        "title": "365 дней — Бригада PRO",
+        "days": 365,
+        "stars": 1200,
+        "fiat_kzt": 12000,
+        "description": "Годовой доступ ко всем функциям бота и Mini App.",
+    },
 }
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("samstroy")
+OWNER_CONFIGS = {
+    "demo": {
+        "company_name": "СТРОЙ ДОМ САМ • БРИГАДА И ПЛАН",
+        "phone": "+7 777 123 45 67",
+        "currency": "KZT",
+        "support_url": "https://t.me/raxmataka1",
+        "prices": {
+            "brick_m3": 6840,
+            "concrete_m3": 24000,
+            "rebar_ton": 360000,
+            "roof_m2": 4900,
+        },
+    }
+}
 
-BASE_DIR = Path(__file__).resolve().parent
-INDEX_FILE = BASE_DIR / "index.html"
+# В продакшене перенесите в PostgreSQL (asyncpg)
+SUBSCRIPTIONS_STORE: dict[int, dict] = {}
+LEADS_STORE: list[dict] = []
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 router = Router()
 dp.include_router(router)
 
-db_pool: Optional[asyncpg.Pool] = None
 
-
-def now_utc() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-def is_paid_active(paid_until: Optional[datetime]) -> bool:
-    if not paid_until:
-        return False
-    return paid_until > now_utc()
-
-
-def format_paid_status(paid_until: Optional[datetime]) -> str:
-    if not paid_until:
-        return "🔴 Не оплачено"
-    current = now_utc()
-    if paid_until > current:
-        days_left = max(0, (paid_until - current).days)
-        return f"🟢 Оплачено до {paid_until.strftime('%d.%m.%Y')} (~{days_left} дн.)"
-    return f"🔴 Просрочено с {paid_until.strftime('%d.%m.%Y')}"
-
-
-# --- БАЗА ДАННЫХ ---
-async def init_db():
-    global db_pool
-    last_err = None
-    for attempt in range(1, 5):
-        try:
-            db_pool = await asyncpg.create_pool(
-                DATABASE_URL,
-                min_size=1,
-                max_size=3,
-                max_inactive_connection_lifetime=30,
-                command_timeout=15,
-            )
-            break
-        except Exception as exc:
-            last_err = exc
-            logger.warning("Попытка подключения к БД %s/4 не удалась: %s", attempt, exc)
-            await asyncio.sleep(2 * attempt)
-    else:
-        raise last_err
-
-    async with db_pool.acquire() as conn:
-        await conn.execute("""
-            CREATE TABLE IF NOT EXISTS owners (
-                slug VARCHAR(50) PRIMARY KEY,
-                tg_admin_id BIGINT NOT NULL,
-                company_name VARCHAR(150) NOT NULL,
-                phone VARCHAR(50) NOT NULL,
-                currency VARCHAR(10) DEFAULT 'KZT',
-                prices JSONB NOT NULL,
-                is_active BOOLEAN DEFAULT TRUE,
-                paid_until TIMESTAMP
-            );
-        """)
-        await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS paid_until TIMESTAMP;")
-
-        await conn.execute("""
-            CREATE TABLE IF NOT EXISTS leads (
-                id SERIAL PRIMARY KEY,
-                owner_slug VARCHAR(50) REFERENCES owners(slug),
-                client_name VARCHAR(150),
-                client_phone VARCHAR(50),
-                tg_user_id BIGINT,
-                calc_summary TEXT,
-                total_price NUMERIC,
-                created_at TIMESTAMP DEFAULT NOW()
-            );
-        """)
-
-        demo_prices = json.dumps({
-            "brick_m3": 16000,
-            "concrete_m3": 24000,
-            "rebar_ton": 85000,
-            "roof_m2": 6500,
-        })
-        trial_until = now_utc() + timedelta(days=365)
-        await conn.execute("""
-            INSERT INTO owners (slug, tg_admin_id, company_name, phone, currency, prices, is_active, paid_until)
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, TRUE, $7)
-            ON CONFLICT (slug) DO NOTHING;
-        """, "demo", SUPER_ADMIN_ID, "Демо Строй Бригада", "+7 700 000 00 00", "KZT", demo_prices, trial_until)
-
-
-async def get_owner_by_admin_id(tg_user_id: int):
-    async with db_pool.acquire() as conn:
-        return await conn.fetchrow(
-            "SELECT * FROM owners WHERE tg_admin_id = $1 ORDER BY slug LIMIT 1",
-            tg_user_id,
-        )
-
-
-async def extend_owner_subscription(slug: str, days: int) -> datetime:
-    async with db_pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT paid_until FROM owners WHERE slug = $1", slug)
-        current = now_utc()
-        base = current
-        if row and row["paid_until"] and row["paid_until"] > current:
-            base = row["paid_until"]
-        new_until = base + timedelta(days=days)
-        await conn.execute(
-            "UPDATE owners SET paid_until = $1, is_active = TRUE WHERE slug = $2",
-            new_until,
-            slug,
-        )
-        return new_until
-
-
-# --- КЛАВИАТУРЫ ---
-def get_super_admin_kb() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="👷 Прорабы и доступ")],
-            [KeyboardButton(text="➕ Добавить прораба (/add_owner)")],
-        ],
-        resize_keyboard=True,
-    )
-
-
-def get_foreman_owner_kb() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="💳 Оплатить бота")],
-            [KeyboardButton(text="🛠 Написать в техподдержку")],
-        ],
-        resize_keyboard=True,
-    )
-
-
-# --- СОСТОЯНИЯ ---
-class AddOwnerFSM(StatesGroup):
-    slug = State()
-    tg_admin_id = State()
-    company_name = State()
-    phone = State()
-    currency = State()
-    prices = State()
-
-
-class SupportFSM(StatesGroup):
-    waiting_message = State()
-
-
-# --- ДОБАВЛЕНИЕ ПРОРАБА СУПЕР-АДМИНОМ ---
-@router.message(Command("add_owner"), F.from_user.id == SUPER_ADMIN_ID)
-@router.message(F.text == "➕ Добавить прораба (/add_owner)", F.from_user.id == SUPER_ADMIN_ID)
-async def cmd_add_owner(message: Message, state: FSMContext):
-    await state.set_state(AddOwnerFSM.slug)
-    await message.answer("Введите короткий код (slug) прораба на латинице (например: <code>arman</code>):", parse_mode="HTML")
-
-
-@router.message(AddOwnerFSM.slug)
-async def process_slug(message: Message, state: FSMContext):
-    slug = message.text.strip().lower()
-    await state.update_data(slug=slug)
-    await state.set_state(AddOwnerFSM.tg_admin_id)
-    await message.answer("Введите Telegram ID прораба или группы, куда слать заявки (число):")
-
-
-@router.message(AddOwnerFSM.tg_admin_id)
-async def process_admin_id(message: Message, state: FSMContext):
-    if not message.text.strip().lstrip("-").isdigit():
-        await message.answer("Нужно число (Telegram ID). Попробуйте ещё раз:")
-        return
-    await state.update_data(tg_admin_id=int(message.text.strip()))
-    await state.set_state(AddOwnerFSM.company_name)
-    await message.answer("Введите название бригады или компании (например: <code>Бригада Армана</code>):", parse_mode="HTML")
-
-
-@router.message(AddOwnerFSM.company_name)
-async def process_company(message: Message, state: FSMContext):
-    await state.update_data(company_name=message.text.strip())
-    await state.set_state(AddOwnerFSM.phone)
-    await message.answer("Введите телефон прораба для связи:")
-
-
-@router.message(AddOwnerFSM.phone)
-async def process_phone(message: Message, state: FSMContext):
-    await state.update_data(phone=message.text.strip())
-    await state.set_state(AddOwnerFSM.currency)
-    await message.answer("Введите валюту (<code>KZT</code>, <code>UZS</code>, <code>RUB</code> или <code>USD</code>):", parse_mode="HTML")
-
-
-@router.message(AddOwnerFSM.currency)
-async def process_currency(message: Message, state: FSMContext):
-    await state.update_data(currency=message.text.strip().upper())
-    await state.set_state(AddOwnerFSM.prices)
-    await message.answer(
-        "Введите 4 цены через пробел:\n"
-        "<code>кладка_м3 бетон_м3 арматура_тонна кровля_м2</code>\n\n"
-        "Пример: <code>16000 24000 85000 6500</code>",
-        parse_mode="HTML",
-    )
-
-
-@router.message(AddOwnerFSM.prices)
-async def process_prices(message: Message, state: FSMContext):
-    parts = message.text.strip().split()
-    if len(parts) != 4 or not all(p.isdigit() for p in parts):
-        await message.answer("Нужно ровно 4 числа через пробел. Попробуйте ещё раз:")
-        return
-
-    data = await state.get_data()
-    prices_dict = {
-        "brick_m3": int(parts[0]),
-        "concrete_m3": int(parts[1]),
-        "rebar_ton": int(parts[2]),
-        "roof_m2": int(parts[3]),
+def grant_subscription(user_id: int, plan_id: str, charge_id: str) -> datetime:
+    plan = TARIFFS.get(plan_id, TARIFFS["month_30"])
+    now = datetime.now(timezone.utc)
+    current = SUBSCRIPTIONS_STORE.get(user_id)
+    base_dt = now
+    if current and current.get("expires_at"):
+        prev_dt = datetime.fromisoformat(current["expires_at"])
+        if prev_dt > now:
+            base_dt = prev_dt
+    expires_at = base_dt + timedelta(days=plan["days"])
+    SUBSCRIPTIONS_STORE[user_id] = {
+        "plan_id": plan["id"],
+        "plan_title": plan["title"],
+        "expires_at": expires_at.isoformat(),
+        "last_charge_id": charge_id,
     }
-    trial_until = now_utc() + timedelta(days=FREE_TRIAL_DAYS)
+    return expires_at
 
-    async with db_pool.acquire() as conn:
-        await conn.execute("""
-            INSERT INTO owners (slug, tg_admin_id, company_name, phone, currency, prices, is_active, paid_until)
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, TRUE, $7)
-            ON CONFLICT (slug) DO UPDATE SET
-                tg_admin_id = EXCLUDED.tg_admin_id,
-                company_name = EXCLUDED.company_name,
-                phone = EXCLUDED.phone,
-                currency = EXCLUDED.currency,
-                prices = EXCLUDED.prices,
-                is_active = TRUE,
-                paid_until = COALESCE(owners.paid_until, EXCLUDED.paid_until);
-        """, data["slug"], data["tg_admin_id"], data["company_name"], data["phone"], data["currency"], json.dumps(prices_dict), trial_until)
 
-    bot_info = await bot.get_me()
-    ref_link = f"https://t.me/{bot_info.username}?start={data['slug']}"
-    await state.clear()
-    await message.answer(
-        f"✅ <b>Прораб добавлен!</b>\n\n"
-        f"Компания: {html.escape(data['company_name'])}\n"
-        f"Пробный период: {FREE_TRIAL_DAYS} дн.\n"
-        f"Персональная ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>",
-        parse_mode="HTML",
+async def send_stars_invoice_to_chat(chat_id: int, plan_id: str, owner_slug: str = "demo") -> None:
+    plan = TARIFFS.get(plan_id)
+    if not plan:
+        raise ValueError("Unknown tariff")
+    payload = json.dumps({"plan_id": plan["id"], "owner": owner_slug}, separators=(",", ":"))
+    prices = [LabeledPrice(label=plan["title"][:32], amount=plan["stars"])]
+    await bot.send_invoice(
+        chat_id=chat_id,
+        title=plan["title"][:32],
+        description=plan["description"][:255],
+        payload=payload[:128],
+        provider_token="",  # Пустая строка для Telegram Stars (XTR)
+        currency="XTR",
+        prices=prices,
     )
 
 
-# --- УПРАВЛЕНИЕ ПРОРАБАМИ (БЛОКИРОВКА / РАЗБЛОКИРОВКА СУПЕР-АДМИНОМ) ---
-async def build_owners_kb() -> InlineKeyboardMarkup:
-    async with db_pool.acquire() as conn:
-        rows = await conn.fetch("SELECT slug, company_name, is_active, paid_until FROM owners WHERE slug != 'demo' ORDER BY slug")
-    buttons = []
-    for r in rows:
-        ok = r["is_active"] and is_paid_active(r["paid_until"])
-        icon = "🟢" if ok else "🔴"
-        buttons.append([InlineKeyboardButton(text=f"{icon} {r['company_name']} ({r['slug']})", callback_data=f"own_view:{r['slug']}")])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
+def tariffs_keyboard() -> InlineKeyboardMarkup:
+    rows = []
+    for p in TARIFFS.values():
+        rows.append([
+            InlineKeyboardButton(
+                text=f"{p['title']} — {p['stars']} ⭐",
+                callback_data=f"buy_stars:{p['id']}",
+            )
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-@router.message(Command("owners"), F.from_user.id == SUPER_ADMIN_ID)
-@router.message(F.text == "👷 Прорабы и доступ", F.from_user.id == SUPER_ADMIN_ID)
-async def cmd_owners_list(message: Message):
-    kb = await build_owners_kb()
-    if not kb.inline_keyboard:
-        await message.answer("Прорабов пока нет. Добавьте через /add_owner.", reply_markup=get_super_admin_kb())
-        return
-    await message.answer("Выберите прораба для управления доступом:", reply_markup=kb)
-
-
-@router.callback_query(F.data.startswith("own_view:"), F.from_user.id == SUPER_ADMIN_ID)
-async def cb_owner_view(callback: CallbackQuery):
-    slug = callback.data.split(":", 1)[1]
-    async with db_pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", slug)
-    if not row:
-        await callback.answer("Не найдено", show_alert=True)
-        return
-
-    toggle_text = "🚫 Заблокировать" if row["is_active"] else "✅ Разблокировать"
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=toggle_text, callback_data=f"own_toggle:{slug}")],
-        [InlineKeyboardButton(text="⬅️ Назад", callback_data="own_back")],
-    ])
-    await callback.message.edit_text(
-        f"<b>{html.escape(row['company_name'])}</b> (<code>{html.escape(row['slug'])}</code>)\n"
-        f"TG ID: <code>{row['tg_admin_id']}</code>\n"
-        f"Оплата: {format_paid_status(row['paid_until'])}\n"
-        f"Активен: {'Да 🟢' if row['is_active'] else 'Заблокирован 🔴'}",
-        reply_markup=kb,
-        parse_mode="HTML",
-    )
-    await callback.answer()
-
-
-@router.callback_query(F.data.startswith("own_toggle:"), F.from_user.id == SUPER_ADMIN_ID)
-async def cb_owner_toggle(callback: CallbackQuery):
-    slug = callback.data.split(":", 1)[1]
-    async with db_pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT is_active, tg_admin_id FROM owners WHERE slug = $1", slug)
-        if not row:
-            await callback.answer("Не найдено", show_alert=True)
-            return
-        new_active = not row["is_active"]
-        await conn.execute("UPDATE owners SET is_active = $1 WHERE slug = $2", new_active, slug)
-
-    try:
-        msg = "✅ Ваш доступ к боту разблокирован администратором." if new_active else "⛔ Ваш доступ к боту заблокирован администратором."
-        await bot.send_message(row["tg_admin_id"], msg)
-    except Exception:
-        pass
-
-    await callback.answer("Статус обновлён")
-    await cb_owner_view(callback)
-
-
-@router.callback_query(F.data == "own_back", F.from_user.id == SUPER_ADMIN_ID)
-async def cb_owner_back(callback: CallbackQuery):
-    kb = await build_owners_kb()
-    await callback.message.edit_text("Выберите прораба для управления доступом:", reply_markup=kb)
-    await callback.answer()
-
-
-# --- СТАРТ БОТА: ДЛЯ ПРОРАБА-ВЛАДЕЛЬЦА, СУПЕР-АДМИНА И КЛИЕНТОВ (?start=slug) ---
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject):
-    if message.from_user.id == SUPER_ADMIN_ID and not command.args:
-        await message.answer("Панель супер-администратора готова.", reply_markup=get_super_admin_kb())
-        return
-
-    owner_slug = (command.args or "").strip().lower()
-    foreman_owner = await get_owner_by_admin_id(message.from_user.id)
-
-    if foreman_owner and not owner_slug:
-        if not foreman_owner["is_active"]:
-            await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
-            return
-        status_txt = format_paid_status(foreman_owner["paid_until"])
-        await message.answer(
-            f"👋 <b>{html.escape(foreman_owner['company_name'])}</b>\n"
-            f"Статус пользования ботом: {status_txt}",
-            reply_markup=get_foreman_owner_kb(),
-            parse_mode="HTML",
-        )
-        return
-
-    target_slug = owner_slug or "demo"
-    async with db_pool.acquire() as conn:
-        owner = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", target_slug)
-        if not owner:
-            owner = await conn.fetchrow("SELECT * FROM owners WHERE slug = 'demo'")
-
-    if not owner or not owner["is_active"] or not is_paid_active(owner["paid_until"]):
-        await message.answer("⛔ Сервис расчёта для этой компании временно приостановлен.")
-        return
-
-    base_web = WEBAPP_URL.rstrip("/")
-    sep = "&" if "?" in base_web else "?"
-    webapp_full_url = f"{base_web}{sep}owner={owner['slug']}"
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🧮 Открыть калькулятор сметы", web_app=WebAppInfo(url=webapp_full_url))]
-    ])
-
+async def cmd_start(message: Message) -> None:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📐 Открыть калькулятор и план", url=WEBAPP_URL)],
+            [InlineKeyboardButton(text="⭐ Тарифы (Stars)", callback_data="open_tariffs")],
+        ]
+    )
     await message.answer(
-        f"👋 Добро пожаловать в <b>{html.escape(owner['company_name'])}</b>!\n\n"
-        f"Нажмите кнопку ниже, чтобы за 30 секунд рассчитать стоимость строительных работ и оставить заявку на замер.",
+        "👋 Привет! Здесь можно расчитать дом, подвигать комнаты на плане и оплатить тариф.\n"
+        "Команды: /tariffs — выбор тарифа и оплата Stars.",
         reply_markup=kb,
-        parse_mode="HTML",
     )
 
 
-# --- ОПЛАТА ПРОРАБОМ ЗА ПОЛЬЗОВАНИЕ БОТОМ (НА СУПЕР-АДМИНА) ---
-@router.message(F.text == "💳 Оплатить бота")
-async def foreman_pay_menu(message: Message):
-    owner = await get_owner_by_admin_id(message.from_user.id)
-    if not owner:
-        await message.answer("Ваш аккаунт не привязан к профилю прораба.")
+@router.callback_query(F.data == "open_tariffs")
+async def cb_open_tariffs(callback: CallbackQuery) -> None:
+    if not callback.from_user or not callback.message:
         return
-
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"{TARIFFS['sub_30']['title']} — {TARIFFS['sub_30']['amount']} ⭐️", callback_data=f"pay_own:{owner['slug']}:sub_30")],
-        [InlineKeyboardButton(text=f"{TARIFFS['sub_90']['title']} — {TARIFFS['sub_90']['amount']} ⭐️", callback_data=f"pay_own:{owner['slug']}:sub_90")],
-    ])
-    await message.answer(
-        f"<b>Оплата пользования ботом</b>\n\nСтатус: {format_paid_status(owner['paid_until'])}\nВыберите период:",
-        reply_markup=kb,
+    await callback.message.answer(
+        "⭐ <b>Тарифные планы</b>\nВыберите тариф для оплаты через Telegram Stars:",
         parse_mode="HTML",
+        reply_markup=tariffs_keyboard(),
+    )
+    await callback.answer()
+
+
+@router.message(Command("tariffs"))
+async def cmd_tariffs(message: Message) -> None:
+    if not message.from_user:
+        return
+    user_id = message.from_user.id
+    sub = SUBSCRIPTIONS_STORE.get(user_id)
+    status_line = "Статус: активной подписки пока нет."
+    if sub:
+        exp = datetime.fromisoformat(sub["expires_at"]).strftime("%Y-%m-%d %H:%M UTC")
+        status_line = f"Статус: <b>{sub['plan_title']}</b> до <code>{exp}</code>."
+
+    await message.answer(
+        f"⭐ <b>Тарифные планы</b>\n{status_line}\n\nВыберите тариф для оплаты через Telegram Stars:",
+        parse_mode="HTML",
+        reply_markup=tariffs_keyboard(),
     )
 
 
-@router.callback_query(F.data.startswith("pay_own:"))
-async def foreman_send_invoice(callback: CallbackQuery):
-    _, slug, tariff_key = callback.data.split(":", 2)
-    tariff = TARIFFS.get(tariff_key)
-    if not tariff:
+@router.callback_query(F.data.startswith("buy_stars:"))
+async def cb_buy_stars(callback: CallbackQuery) -> None:
+    if not callback.from_user or not callback.data:
+        return
+    plan_id = callback.data.split(":", 1)[1]
+    if plan_id not in TARIFFS:
         await callback.answer("Тариф не найден", show_alert=True)
         return
-
-    await callback.message.answer_invoice(
-        title=tariff["title"],
-        description=f"Продление доступа к боту ({slug}) на {tariff['days']} дней.",
-        payload=f"{slug}:{tariff_key}",
-        provider_token=PAYMENT_PROVIDER_TOKEN,
-        currency=CURRENCY,
-        prices=[LabeledPrice(label=tariff["title"], amount=tariff["amount"])],
-    )
-    await callback.answer()
+    await send_stars_invoice_to_chat(callback.from_user.id, plan_id)
+    await callback.answer("Счёт в Telegram Stars отправлен в чат")
 
 
 @router.pre_checkout_query()
-async def process_pre_checkout(pre_checkout_query: PreCheckoutQuery):
-    await pre_checkout_query.answer(ok=True)
+async def handle_pre_checkout_query(pre_checkout_query: PreCheckoutQuery) -> None:
+    try:
+        data = json.loads(pre_checkout_query.invoice_payload or "{}")
+        plan_id = data.get("plan_id")
+        plan = TARIFFS.get(plan_id)
+        if not plan or pre_checkout_query.currency != "XTR" or pre_checkout_query.total_amount != plan["stars"]:
+            await pre_checkout_query.answer(ok=False, error_message="Некорректные параметры счёта.")
+            return
+        await pre_checkout_query.answer(ok=True)
+    except Exception:
+        await pre_checkout_query.answer(ok=False, error_message="Ошибка проверки счёта.")
 
 
 @router.message(F.successful_payment)
-async def on_successful_payment(message: Message):
-    payload = message.successful_payment.invoice_payload
-    if ":" not in payload:
+async def handle_successful_payment(message: Message) -> None:
+    sp = message.successful_payment
+    if not sp or not message.from_user:
         return
-    slug, tariff_key = payload.split(":", 1)
-    tariff = TARIFFS.get(tariff_key, TARIFFS["sub_30"])
-    new_until = await extend_owner_subscription(slug, tariff["days"])
+    try:
+        data = json.loads(sp.invoice_payload or "{}")
+    except Exception:
+        data = {}
+
+    plan_id = data.get("plan_id", "month_30")
+    plan = TARIFFS.get(plan_id, TARIFFS["month_30"])
+    expires_at = grant_subscription(
+        user_id=message.from_user.id,
+        plan_id=plan["id"],
+        charge_id=sp.telegram_payment_charge_id,
+    )
+    exp_str = expires_at.strftime("%d.%m.%Y %H:%M UTC")
 
     await message.answer(
         f"✅ <b>Оплата прошла успешно!</b>\n"
-        f"Доступ продлён на <b>{tariff['days']} дн.</b> (до <b>{new_until.strftime('%d.%m.%Y')}</b>).",
-        parse_mode="HTML",
-    )
-    await bot.send_message(
-        SUPER_ADMIN_ID,
-        f"💰 <b>Поступила оплата от прораба</b>\n"
-        f"Профиль: <code>{html.escape(slug)}</code>\n"
-        f"Тариф: {tariff['days']} дн. ({message.successful_payment.total_amount} {message.successful_payment.currency})\n"
-        f"Оплачено до: <b>{new_until.strftime('%d.%m.%Y')}</b>",
+        f"Тариф: <b>{plan['title']}</b>\n"
+        f"Списано: <b>{sp.total_amount} ⭐</b>\n"
+        f"Доступ активен до: <b>{exp_str}</b>",
         parse_mode="HTML",
     )
 
-
-# --- ТЕХПОДДЕРЖКА (ПРОРАБ <-> СУПЕР-АДМИН) ---
-@router.message(F.text == "🛠 Написать в техподдержку")
-async def start_support(message: Message, state: FSMContext):
-    owner = await get_owner_by_admin_id(message.from_user.id)
-    if owner and not owner["is_active"]:
-        await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
-        return
-    await state.set_state(SupportFSM.waiting_message)
-    await message.answer("Опишите ваш вопрос или прикрепите фото/файл — мы передадим в техподдержку:")
+    if ADMIN_TG_ID:
+        await bot.send_message(
+            ADMIN_TG_ID,
+            f"💰 Оплата Stars: user_id={message.from_user.id}, тариф={plan['title']}, "
+            f"сумма={sp.total_amount} ⭐, до {exp_str}",
+        )
 
 
-@router.message(SupportFSM.waiting_message)
-async def send_support_message(message: Message, state: FSMContext):
-    await state.clear()
-    header = (
-        f"📩 <b>Обращение в техподдержку</b>\n"
-        f"От: {html.escape(message.from_user.full_name)}\n"
-        f"ID: <code>{message.from_user.id}</code>\n"
-        f"<i>Ответьте на это сообщение (Reply), чтобы отправить ответ.</i>"
-    )
-    await bot.send_message(SUPER_ADMIN_ID, header, parse_mode="HTML")
-    await message.copy_to(SUPER_ADMIN_ID)
-    await message.answer("✅ Сообщение отправлено в техподдержку.")
-
-
-@router.message(F.from_user.id == SUPER_ADMIN_ID, F.reply_to_message)
-async def reply_support_message(message: Message):
-    src_text = message.reply_to_message.text or message.reply_to_message.caption or ""
-    if "ID:" not in src_text:
-        return
-    for line in src_text.splitlines():
-        if line.startswith("ID:"):
-            try:
-                target_id = int(line.replace("ID:", "").strip())
-                await bot.send_message(target_id, "💬 <b>Ответ от техподдержки:</b>", parse_mode="HTML")
-                await message.copy_to(target_id)
-                await message.answer("✅ Ответ отправлен.")
-            except Exception as e:
-                await message.answer(f"Ошибка: {e}")
-            return
-
-
-# --- FASTAPI ПРИЛОЖЕНИЕ И МОДЕЛИ ---
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    await init_db()
-    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
-    try:
-        yield
-    finally:
-        polling_task.cancel()
-        try:
-            await polling_task
-        except asyncio.CancelledError:
-            pass
-        await bot.session.close()
-        if db_pool:
-            await db_pool.close()
-
-
-app = FastAPI(lifespan=lifespan)
-
+# --- Единый FastAPI app ---
+app = FastAPI(title="SamStroy API + Telegram Bot")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -554,68 +242,163 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+polling_task: Optional[asyncio.Task] = None
 
-class LeadRequest(BaseModel):
-    owner_slug: str
-    client_name: str
-    client_phone: str
+
+@app.on_event("startup")
+async def on_startup() -> None:
+    global polling_task
+    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+
+
+@app.on_event("shutdown")
+async def on_shutdown() -> None:
+    global polling_task
+    if polling_task:
+        polling_task.cancel()
+        try:
+            await polling_task
+        except asyncio.CancelledError:
+            pass
+    await bot.session.close()
+
+
+class CreateInvoiceRequest(BaseModel):
+    plan_id: str
+    owner_slug: str = "demo"
     tg_user_id: Optional[int] = None
-    calc_summary: str
-    total_price: float
 
 
-@app.get("/")
-async def healthcheck():
-    if INDEX_FILE.exists():
-        return FileResponse(INDEX_FILE, media_type="text/html; charset=utf-8")
-    return {"status": "ok"}
-
-
-@app.head("/")
-async def head_healthcheck():
-    return Response(status_code=200)
+class RequestPlanRequest(BaseModel):
+    plan_id: str
+    payment_method: str = "stars"  # "stars" | "bot_invoice" | "manager_transfer"
+    owner_slug: str = "demo"
+    tg_user_id: Optional[int] = None
+    client_name: Optional[str] = None
+    client_phone: Optional[str] = None
 
 
 @app.get("/api/config")
-async def get_owner_config(owner: str = "demo"):
-    async with db_pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", owner.lower())
-        if not row:
-            raise HTTPException(status_code=404, detail="Owner not found")
-        if not row["is_active"] or not is_paid_active(row["paid_until"]):
-            raise HTTPException(status_code=403, detail="Subscription paused")
-
-        return {
-            "slug": row["slug"],
-            "company_name": row["company_name"],
-            "phone": row["phone"],
-            "currency": row["currency"],
-            "prices": json.loads(row["prices"]) if isinstance(row["prices"], str) else row["prices"],
-        }
+async def api_config(owner: str = "demo") -> dict:
+    slug = (owner or "demo").strip().lower()
+    return OWNER_CONFIGS.get(slug, OWNER_CONFIGS["demo"])
 
 
 @app.post("/api/lead")
-async def create_lead(lead: LeadRequest):
-    async with db_pool.acquire() as conn:
-        owner = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", lead.owner_slug.lower())
-        if not owner or not owner["is_active"] or not is_paid_active(owner["paid_until"]):
-            raise HTTPException(status_code=400, detail="Invalid or inactive owner")
+async def api_lead(
+    request: Request,
+    owner_slug: Optional[str] = Form(default=None),
+    client_name: Optional[str] = Form(default=None),
+    client_phone: Optional[str] = Form(default=None),
+    tg_user_id: Optional[str] = Form(default=None),
+    calc_summary: Optional[str] = Form(default=None),
+    total_price: Optional[str] = Form(default=None),
+    plan_png: Optional[UploadFile] = File(default=None),
+) -> dict:
+    png_bytes: Optional[bytes] = None
+    content_type = request.headers.get("content-type", "")
 
-        await conn.execute("""
-            INSERT INTO leads (owner_slug, client_name, client_phone, tg_user_id, calc_summary, total_price)
-            VALUES ($1, $2, $3, $4, $5, $6)
-        """, lead.owner_slug.lower(), lead.client_name, lead.client_phone, lead.tg_user_id, lead.calc_summary, lead.total_price)
+    if "application/json" in content_type:
+        body = await request.json()
+        owner_slug = str(body.get("owner_slug") or "demo")
+        client_name = str(body.get("client_name") or "")
+        client_phone = str(body.get("client_phone") or "")
+        tg_user_id = str(body.get("tg_user_id") or "")
+        calc_summary = str(body.get("calc_summary") or "")
+        total_price = str(body.get("total_price") or "0")
+    else:
+        owner_slug = owner_slug or "demo"
+        client_name = client_name or ""
+        client_phone = client_phone or ""
+        tg_user_id = tg_user_id or ""
+        calc_summary = calc_summary or ""
+        total_price = total_price or "0"
+        if plan_png is not None:
+            png_bytes = await plan_png.read()
 
-    text = (
-        f"🔥 <b>Новая заявка из калькулятора!</b>\n\n"
-        f"👤 <b>Клиент:</b> {html.escape(lead.client_name)}\n"
-        f"📞 <b>Телефон:</b> {html.escape(lead.client_phone)}\n\n"
-        f"📋 <b>Расчёт:</b>\n{html.escape(lead.calc_summary)}\n\n"
-        f"💰 <b>Итого ориентировочно:</b> {lead.total_price:,.0f} {html.escape(owner['currency'])}"
+    lead_record = {
+        "owner_slug": owner_slug,
+        "client_name": client_name,
+        "client_phone": client_phone,
+        "tg_user_id": tg_user_id,
+        "total_price": total_price,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    LEADS_STORE.append(lead_record)
+
+    text_msg = (
+        f"📩 <b>Новая заявка ({owner_slug})</b>\n"
+        f"Имя: <b>{client_name or '-'}</b>\n"
+        f"Контакт: <code>{client_phone or '-'}</code>\n"
+        f"TG ID: <code>{tg_user_id or '-'}</code>\n"
+        f"Итого: <b>{total_price}</b>\n\n"
+        f"<pre>{(calc_summary or '')[:3200]}</pre>"
     )
-    try:
-        await bot.send_message(chat_id=owner["tg_admin_id"], text=text, parse_mode="HTML")
-    except Exception as e:
-        logging.error(f"Ошибка отправки прорабу: {e}")
 
-    return {"status": "sent"}
+    if ADMIN_TG_ID:
+        try:
+            if png_bytes:
+                photo = BufferedInputFile(png_bytes, filename="chertezh-doma.png")
+                await bot.send_photo(
+                    ADMIN_TG_ID,
+                    photo=photo,
+                    caption=f"📐 Чертёж и заявка от {client_name or 'клиента'} ({client_phone or '-'}) • Итого: {total_price}",
+                )
+            await bot.send_message(ADMIN_TG_ID, text_msg, parse_mode="HTML")
+        except Exception:
+            pass
+
+    return {"ok": True, "lead_id": len(LEADS_STORE)}
+
+
+@app.post("/api/billing/create-invoice")
+async def api_create_invoice(req: CreateInvoiceRequest) -> dict:
+    plan = TARIFFS.get(req.plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+
+    payload = json.dumps({"plan_id": plan["id"], "owner": req.owner_slug}, separators=(",", ":"))
+    prices = [LabeledPrice(label=plan["title"][:32], amount=plan["stars"])]
+    invoice_url = await bot.create_invoice_link(
+        title=plan["title"][:32],
+        description=plan["description"][:255],
+        payload=payload[:128],
+        provider_token="",
+        currency="XTR",
+        prices=prices,
+    )
+    return {"invoice_url": invoice_url, "plan": plan}
+
+
+@app.post("/api/billing/request-plan")
+async def api_request_plan(req: RequestPlanRequest) -> dict:
+    plan = TARIFFS.get(req.plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+
+    if req.tg_user_id and req.payment_method in ("stars", "bot_invoice"):
+        try:
+            await send_stars_invoice_to_chat(req.tg_user_id, plan["id"], req.owner_slug)
+        except Exception:
+            pass
+
+    if ADMIN_TG_ID:
+        await bot.send_message(
+            ADMIN_TG_ID,
+            f"📩 Заявка на тариф: <b>{plan['title']}</b>\n"
+            f"Способ: <code>{req.payment_method}</code>\n"
+            f"TG ID: <code>{req.tg_user_id or '-'}</code>\n"
+            f"Клиент: {req.client_name or '-'} ({req.client_phone or '-'})",
+            parse_mode="HTML",
+        )
+    return {"ok": True, "plan": plan}
+
+
+@app.get("/api/billing/status/{tg_user_id}")
+async def api_billing_status(tg_user_id: int) -> dict:
+    sub = SUBSCRIPTIONS_STORE.get(tg_user_id)
+    if not sub:
+        return {"active": False, "subscription": None}
+    exp_dt = datetime.fromisoformat(sub["expires_at"])
+    is_active = exp_dt > datetime.now(timezone.utc)
+    return {"active": is_active, "subscription": sub}
