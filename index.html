@@ -294,56 +294,117 @@
     .qty-controls {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
-    .move-btn {
-      width: 28px;
-      height: 30px;
-      border-radius: 8px;
+    .dir-btn {
+      width: 26px;
+      height: 28px;
+      border-radius: 7px;
       border: 1px solid #cbd5e1;
       background: #fff;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
       color: #1e293b;
       line-height: 1;
+      padding: 0;
     }
 
-    .move-btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
+    .dir-btn:active {
+      background: #e0e7ff;
+      border-color: #2563eb;
     }
 
     .qty-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #fff;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
       color: #0f172a;
+      padding: 0;
     }
 
     .qty-val {
-      min-width: 26px;
+      min-width: 22px;
       text-align: center;
       font-weight: 800;
       font-size: 13px;
     }
 
     .del-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
       border: none;
       background: #fee2e2;
       color: #b91c1c;
       font-weight: 800;
       cursor: pointer;
+      padding: 0;
+    }
+
+    .foreman-pad {
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .foreman-pad-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .foreman-pad-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .foreman-pad-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .foreman-pad-controls select {
+      width: auto;
+      min-width: 150px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 9px;
+      background: #fff;
+    }
+
+    .pad-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1.5px solid #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pad-btn:active {
+      background: #2563eb;
+      color: #fff;
     }
 
     .add-room-box {
@@ -637,6 +698,79 @@
       margin-top: 4px;
     }
 
+    .tariff-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .tariff-card {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tariff-card.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+    }
+
+    .tariff-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #0f172a;
+    }
+
+    .tariff-price {
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tariff-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .tariff-status {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-pay-plan {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-pay-plan:disabled {
+      opacity: 0.65;
+    }
+
     .secondary-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -683,6 +817,19 @@
 
     .btn-send:disabled { opacity: 0.6; }
 
+    .btn-support {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1.5px solid #0284c7;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     @media print {
       body {
         background: #fff !important;
@@ -696,13 +843,16 @@
       .add-mat-btn,
       .custom-mat-form,
       .room-dim-input,
-      .move-btn,
+      .dir-btn,
       .qty-btn,
       .del-btn,
+      .foreman-pad,
       .plan-actions,
       .btn-plan-bot,
+      .btn-pay-plan,
       .secondary-actions,
-      .btn-send {
+      .btn-send,
+      .btn-support {
         display: none !important;
       }
 
@@ -729,20 +879,21 @@
 </head>
 <body>
 
-  <!-- ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА: РУС / УЗБ / ENG -->
+  <!-- 0. ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА: РУС / УЗБ / ENG -->
   <div class="lang-bar">
     <button type="button" class="lang-btn active" id="lang-ru" onclick="setLang('ru')">🇷🇺 РУС</button>
     <button type="button" class="lang-btn" id="lang-uz" onclick="setLang('uz')">🇺🇿 OʻZB</button>
     <button type="button" class="lang-btn" id="lang-en" onclick="setLang('en')">🇬🇧 ENG</button>
   </div>
 
+  <!-- 1. ШАПКА ПРОЕКТА -->
   <div class="hero">
     <div class="hero-badge" id="companyBadge">🏗️ СТРОЙ ДОМ САМ • АРХИТЕКТУРНЫЙ ПЛАН И СМЕТА</div>
     <h1 id="heroTitle">Дом, комнаты и материалы по вашему вкусу</h1>
     <p id="heroSubtitle">Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
   </div>
 
-  <!-- СВОРАЧИВАЕМЫЙ БЛОК РУЧНЫХ ЦЕН И ПАРАМЕТРОВ ПРОРАБА -->
+  <!-- 2. РУЧНЫЕ ЦЕНЫ И ПАРАМЕТРЫ ПРОРАБА -->
   <details class="manual-box" id="manualPricesBox" open>
     <summary>
       <span id="manualSummaryText">⚙️ Ручные цены и параметры прораба</span>
@@ -841,7 +992,7 @@
     </div>
   </details>
 
-  <!-- 1. РАЗМЕР УЧАСТКА, ЭТАЖНОСТЬ И ВЫБОР МАТЕРИАЛОВ -->
+  <!-- 3. РАЗМЕР УЧАСТКА, ЭТАЖНОСТЬ И ВЫБОР МАТЕРИАЛОВ -->
   <div class="card">
     <div class="card-title" id="secPlotMat">📐 Размер участка, этажность и материалы</div>
 
@@ -895,7 +1046,7 @@
     </div>
   </div>
 
-  <!-- ДОБАВЛЕНИЕ СВОИХ СТРОЙМАТЕРИАЛОВ (НАЗВАНИЕ, КОЛИЧЕСТВО, ЦЕНА) -->
+  <!-- 4. ДОБАВЛЕНИЕ СВОИХ СТРОЙМАТЕРИАЛОВ -->
   <div class="card">
     <div class="card-title" id="secCustomMat">➕ Добавить свои стройматериалы</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="customMatHint">
@@ -934,14 +1085,27 @@
     <div class="room-list" id="customMatList"></div>
   </div>
 
-  <!-- 2. ДЛИНА, ШИРИНА (м), АВТОПЛОЩАДЬ (м²) И КОЛИЧЕСТВО КОМНАТ -->
+  <!-- 5. КОМНАТЫ: РАЗМЕР, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО -->
   <div class="card">
-    <div class="card-title" id="secRooms">🛋️ Длина и ширина комнат (авто м²) и количество</div>
+    <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), направление ↑↓←→ и количество</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
-      Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — габариты дома и площадь в <b>м²</b> соберутся автоматически. Порядок меняйте кнопками <b>↑ / ↓</b>, количество — <b>+ / −</b>.
+      Задайте <b>длину × ширину (м)</b>, двигайте комнаты по плану кнопками <b>↑ ↓ ← →</b> (вверх, вниз, влево, вправо) и меняйте количество <b>+ / −</b>.
     </div>
 
     <div class="room-list" id="roomList"></div>
+
+    <div class="foreman-pad">
+      <div class="foreman-pad-top">
+        <span class="foreman-pad-title" id="foremanPadTitle">🧭 Пульт прораба: перемещение комнаты по плану</span>
+      </div>
+      <div class="foreman-pad-controls">
+        <select id="foremanRoomSelect"></select>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('up')" title="Вверх">↑ Вверх</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('down')" title="Вниз">↓ Вниз</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('left')" title="Налево">← Налево</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('right')" title="Направо">→ Направо</button>
+      </div>
+    </div>
 
     <div class="add-room-box">
       <input type="text" id="newRoomName" />
@@ -954,7 +1118,7 @@
     </div>
   </div>
 
-  <!-- 3. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ -->
+  <!-- 6. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ -->
   <div class="card">
     <div class="card-title" id="secPlan">📐 Архитектурный чертёж плана и участка</div>
     <div class="visual-box">
@@ -976,7 +1140,7 @@
     <div class="visual-caption" id="planCaption"></div>
   </div>
 
-  <!-- 4. ВИД ГОТОВОГО ДОМА И КОМНАТ -->
+  <!-- 7. ВИД ГОТОВОГО ДОМА И КОМНАТ -->
   <div class="card">
     <div class="card-title" id="secHouseView">🏡 Как выглядит готовый дом и комнаты</div>
     <div class="visual-box">
@@ -992,7 +1156,7 @@
     <div class="rooms-gallery" id="roomsGallery"></div>
   </div>
 
-  <!-- 5А. СТОИМОСТЬ МАТЕРИАЛОВ -->
+  <!-- 8. СТОИМОСТЬ МАТЕРИАЛОВ И РАБОТ БРИГАДЫ -->
   <div class="card">
     <div class="card-title" id="secMaterials">🧱 Стоимость материалов</div>
     <table>
@@ -1007,7 +1171,6 @@
     </table>
   </div>
 
-  <!-- 5Б. СТОИМОСТЬ СТРОИТЕЛЬНЫХ РАБОТ БРИГАДЫ -->
   <div class="card">
     <div class="card-title" id="secLabor">👷 Стоимость строительных работ бригады</div>
     <table>
@@ -1022,7 +1185,7 @@
     </table>
   </div>
 
-  <!-- ИТОГОВЫЙ БАННЕР -->
+  <!-- 9. ИТОГОВЫЙ БАННЕР -->
   <div class="summary-banner">
     <div class="summary-row">
       <span id="lblHouseOnPlot">Расчётный дом на участке:</span>
@@ -1044,7 +1207,27 @@
     <div class="summary-total" id="grandTotal">0 ₸</div>
   </div>
 
-  <!-- 6. ЗАЯВКА -->
+  <!-- 10. ТАРИФНЫЙ ПЛАН И СПОСОБЫ ОПЛАТЫ -->
+  <div class="card" id="billingCard">
+    <div class="card-title" id="secBilling">⭐ Тарифный план и способ оплаты</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="billingHint">
+      Выберите тариф и удобный способ оплаты пользования ботом и калькулятором.
+    </div>
+
+    <div class="tariff-grid" id="tariffList"></div>
+
+    <label for="paymentMethodSel" id="lblPayMethod">Способ оплаты</label>
+    <select id="paymentMethodSel" onchange="renderTariffs()">
+      <option value="stars" selected>⭐ Telegram Stars (XTR)</option>
+      <option value="bot_invoice">🤖 Счёт через Telegram-бота</option>
+      <option value="manager_transfer">💳 Перевод / реквизиты через менеджера</option>
+    </select>
+
+    <div class="tariff-status" id="tariffStatusBox"></div>
+    <button type="button" class="btn-pay-plan" id="payPlanBtn" onclick="paySelectedTariff()">⭐ Оплатить тариф</button>
+  </div>
+
+  <!-- 11. ОТПРАВКА ЗАЯВКИ И ТЕХПОДДЕРЖКА -->
   <div class="card">
     <div class="card-title" id="secLead">📩 Отправить проект и смету</div>
     <label id="lblClientName">Ваше имя</label>
@@ -1059,6 +1242,7 @@
       <button type="button" class="btn-pdf" id="pdfBtn" onclick="printOrSavePdf()">🖨️ Печать / PDF</button>
     </div>
     <button type="button" class="btn-send" id="sendBtn" onclick="sendLead()">✅ Отправить расчёт и вызвать на замер</button>
+    <button type="button" class="btn-support" id="supportBtn" onclick="openSupportChat()">💬 Техподдержка</button>
   </div>
 
   <script>
@@ -1069,6 +1253,7 @@
     let currentLang = "ru";
     let ownerCompanyName = "";
     let ownerPhone = "";
+    let supportUrl = "https://t.me/raxmataka1";
 
     const BUILDER_PARAMS = {
       floorHeight: 2.9,
@@ -1078,6 +1263,35 @@
       setbackLeft: 1.5,
       setbackRight: 1.5
     };
+
+    const BILLING_PLANS = [
+      {
+        id: "month_30",
+        name: "30 дней — Базовый",
+        days: 30,
+        stars: 150,
+        fiatText: "1 500 ₸",
+        desc: "Расчёт дома, чертёж и смета на 30 дней"
+      },
+      {
+        id: "quarter_90",
+        name: "90 дней — Прораб",
+        days: 90,
+        stars: 390,
+        fiatText: "3 900 ₸",
+        desc: "Оптимально для прораба и бригады на 90 дней"
+      },
+      {
+        id: "year_365",
+        name: "365 дней — Бригада PRO",
+        days: 365,
+        stars: 1200,
+        fiatText: "12 000 ₸",
+        desc: "Годовой доступ ко всем инструментам бота и плана"
+      }
+    ];
+
+    let selectedTariffId = "quarter_90";
 
     const I18N = {
       ru: {
@@ -1143,8 +1357,9 @@
         btnAddCustomMat: "+ Добавить материал",
         missingCustomMatAlert: "Введите название материала, количество > 0 и цену!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Длина и ширина комнат (авто м²) и количество",
-        roomsHint: "Введите <b>длину (м)</b> и <b>ширину (м)</b> каждой комнаты — габариты дома и площадь в <b>м²</b> соберутся автоматически. Порядок меняйте кнопками <b>↑ / ↓</b>, количество — <b>+ / −</b>.",
+        secRooms: "🛋️ Комнаты: размер (м), направление ↑↓←→ и количество",
+        roomsHint: "Задайте <b>длину × ширину (м)</b>, двигайте комнаты по плану кнопками <b>↑ ↓ ← →</b> (вверх, вниз, влево, вправо) и меняйте количество <b>+ / −</b>.",
+        foremanPadTitle: "🧭 Пульт прораба: перемещение комнаты по плану",
         newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Кабинет)",
         btnAddRoom: "+ Добавить",
         secPlan: "📐 Архитектурный чертёж плана и участка",
@@ -1215,6 +1430,9 @@
         roomsCountUnit: (n) => `${n} комн.`,
         lblMaterialsSub: "🧱 Материалы:",
         lblLaborSub: "👷 Работы бригады:",
+        secBilling: "⭐ Тарифный план и способ оплаты",
+        billingHint: "Выберите тариф и удобный способ оплаты пользования ботом и калькулятором.",
+        lblPayMethod: "Способ оплаты",
         secLead: "📩 Отправить проект и смету",
         lblClientName: "Ваше имя",
         clientNamePlaceholder: "Например: Рахмат",
@@ -1226,6 +1444,7 @@
         copyError: "Не удалось скопировать автоматически. Выделите текст расчёта вручную.",
         btnSend: "✅ Отправить расчёт и вызвать на замер",
         btnSending: "Отправка...",
+        btnSupport: "💬 Техподдержка",
         missingContactAlert: "Укажите имя и телефон для связи!",
         sentAlert: "✅ Чертёж и смета отправлены!",
         unitSht: "шт",
@@ -1310,8 +1529,9 @@
         btnAddCustomMat: "+ Material qoʻshish",
         missingCustomMatAlert: "Material nomi, miqdori (>0) va narxini kiriting!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Xonalar uzunligi va kengligi (avto m²) hamda soni",
-        roomsHint: "Har bir xona <b>uzunligi (m)</b> va <b>kengligini (m)</b> kiriting — uy oʻlchamlari va <b>m²</b> avtomatik hisoblanadi. Tartibni <b>↑ / ↓</b>, sonini <b>+ / −</b> bilan oʻzgartiring.",
+        secRooms: "🛋️ Xonalar: oʻlcham (m), yoʻnalish ↑↓←→ va soni",
+        roomsHint: "<b>Uzunlik × kenglik (m)</b> kiriting, xonalarni <b>↑ ↓ ← →</b> tugmalari bilan suring va sonini <b>+ / −</b> bilan oʻzgartiring.",
+        foremanPadTitle: "🧭 Prorab pulti: xonani reja boʻylab surish",
         newRoomPlaceholder: "Xona nomi (masalan: Garderob, Ish xonasi)",
         btnAddRoom: "+ Qoʻshish",
         secPlan: "📐 Arxitektura chizmasi: reja va yer",
@@ -1382,6 +1602,9 @@
         roomsCountUnit: (n) => `${n} xona`,
         lblMaterialsSub: "🧱 Materiallar:",
         lblLaborSub: "👷 Brigada ishlari:",
+        secBilling: "⭐ Tarif rejasi va toʻlov usuli",
+        billingHint: "Tarifni va bot hamda kalkulyatordan foydalanish uchun qulay toʻlov usulini tanlang.",
+        lblPayMethod: "Toʻlov usuli",
         secLead: "📩 Loyiha va smetani yuborish",
         lblClientName: "Ismingiz",
         clientNamePlaceholder: "Masalan: Rahmat",
@@ -1393,6 +1616,7 @@
         copyError: "Avtomatik nusxalab boʻlmadi. Matnni qoʻlda belgilab nusxalang.",
         btnSend: "✅ Hisob-kitobni yuborish va oʻlchovga chaqirish",
         btnSending: "Yuborilmoqda...",
+        btnSupport: "💬 Texnik yordam",
         missingContactAlert: "Bogʻlanish uchun ism va telefonni kiriting!",
         sentAlert: "✅ Chizma va smeta yuborildi!",
         unitSht: "dona",
@@ -1477,8 +1701,9 @@
         btnAddCustomMat: "+ Add material",
         missingCustomMatAlert: "Enter material name, quantity (>0), and price!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Room length & width (auto m²) & count",
-        roomsHint: "Enter <b>length (m)</b> and <b>width (m)</b> for each room — house dimensions and area in <b>m²</b> build automatically. Reorder with <b>↑ / ↓</b>, adjust count with <b>+ / −</b>.",
+        secRooms: "🛋️ Rooms: size (m), direction ↑↓←→ & count",
+        roomsHint: "Set <b>length × width (m)</b>, move rooms on the plan with <b>↑ ↓ ← →</b> (up, down, left, right), and change count with <b>+ / −</b>.",
+        foremanPadTitle: "🧭 Foreman pad: move room on plan",
         newRoomPlaceholder: "Room name (e.g.: Dressing room, Study)",
         btnAddRoom: "+ Add",
         secPlan: "📐 Architectural floor & plot blueprint",
@@ -1549,6 +1774,9 @@
         roomsCountUnit: (n) => `${n} rooms`,
         lblMaterialsSub: "🧱 Materials:",
         lblLaborSub: "👷 Crew labor:",
+        secBilling: "⭐ Subscription plan & payment method",
+        billingHint: "Select a plan and payment method for using the bot and calculator.",
+        lblPayMethod: "Payment method",
         secLead: "📩 Send project & estimate",
         lblClientName: "Your name",
         clientNamePlaceholder: "For example: Rahmat",
@@ -1560,6 +1788,7 @@
         copyError: "Could not copy automatically. Please select and copy the text manually.",
         btnSend: "✅ Send estimate & request site visit",
         btnSending: "Sending...",
+        btnSupport: "💬 Support",
         missingContactAlert: "Please enter your name and phone number!",
         sentAlert: "✅ Blueprint and estimate sent!",
         unitSht: "pcs",
@@ -1635,6 +1864,7 @@
     ];
 
     let nextRoomId = 6;
+    let selectedForemanRoomId = 1;
     let latestEstimate = { total: 0, materialsTotal: 0, laborTotal: 0, text: "" };
 
     function isCorridorRoom(r) {
@@ -1663,14 +1893,18 @@
       return map[r.key] || I18N[currentLang].customRoomDesc;
     }
 
-    function computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, wallThickness) {
-      const wt = Math.max(0.1, parseFloat(wallThickness) || 0.38);
+    function buildRoomGrid(expandedRooms, floors) {
       const perFloorCount = floors === 2 ? Math.max(1, Math.ceil(expandedRooms.length / 2)) : expandedRooms.length;
       const activeList = expandedRooms.slice(0, perFloorCount);
-
       const n = Math.max(1, activeList.length);
       const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
       const rowsCount = Math.ceil(n / cols);
+      return { activeList, cols, rowsCount };
+    }
+
+    function computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, wallThickness) {
+      const wt = Math.max(0.1, parseFloat(wallThickness) || 0.38);
+      const { activeList, cols, rowsCount } = buildRoomGrid(expandedRooms, floors);
 
       let maxColW = 0;
       for (let c = 0; c < cols; c++) {
@@ -1796,6 +2030,7 @@
 
       document.getElementById("secRooms").textContent = t.secRooms;
       document.getElementById("roomsHint").innerHTML = t.roomsHint;
+      document.getElementById("foremanPadTitle").textContent = t.foremanPadTitle;
       document.getElementById("newRoomName").placeholder = t.newRoomPlaceholder;
       document.getElementById("btnAddRoom").textContent = t.btnAddRoom;
 
@@ -1825,6 +2060,10 @@
       document.getElementById("lblMaterialsSub").textContent = t.lblMaterialsSub;
       document.getElementById("lblLaborSub").textContent = t.lblLaborSub;
 
+      document.getElementById("secBilling").textContent = t.secBilling;
+      document.getElementById("billingHint").textContent = t.billingHint;
+      document.getElementById("lblPayMethod").textContent = t.lblPayMethod;
+
       document.getElementById("secLead").textContent = t.secLead;
       document.getElementById("lblClientName").textContent = t.lblClientName;
       document.getElementById("clientName").placeholder = t.clientNamePlaceholder;
@@ -1832,8 +2071,10 @@
       document.getElementById("copyBtn").textContent = t.btnCopy;
       document.getElementById("pdfBtn").textContent = t.btnPdf;
       document.getElementById("sendBtn").textContent = t.btnSend;
+      document.getElementById("supportBtn").textContent = t.btnSupport;
 
       rebuildSelectOptions();
+      renderTariffs();
     }
 
     function setLang(lang) {
@@ -2045,6 +2286,12 @@
 
         ownerCompanyName = cfg.company_name || "";
         ownerPhone = cfg.phone || "";
+        if (cfg.support_url) {
+          supportUrl = String(cfg.support_url).trim();
+        } else if (cfg.support_username) {
+          const cleanUser = String(cfg.support_username).replace(/^@/, "").trim();
+          if (cleanUser) supportUrl = `https://t.me/${cleanUser}`;
+        }
         applyStaticTranslations();
 
         if (cfg.currency) {
@@ -2077,15 +2324,43 @@
       }
     }
 
-    function moveRoom(id, delta) {
+    function moveRoomDirection(id, dir) {
+      selectedForemanRoomId = id;
       const idx = rooms.findIndex(r => r.id === id);
       if (idx === -1) return;
-      const targetIdx = idx + delta;
-      if (targetIdx < 0 || targetIdx >= rooms.length) return;
-      const temp = rooms[idx];
-      rooms[idx] = rooms[targetIdx];
-      rooms[targetIdx] = temp;
+
+      const n = Math.max(1, rooms.length);
+      const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
+
+      let targetIdx = idx;
+      if (dir === "left") {
+        if (idx % cols > 0) targetIdx = idx - 1;
+        else if (idx > 0) targetIdx = idx - 1;
+      } else if (dir === "right") {
+        if (idx % cols < cols - 1 && idx + 1 < rooms.length) targetIdx = idx + 1;
+        else if (idx + 1 < rooms.length) targetIdx = idx + 1;
+      } else if (dir === "up") {
+        if (idx - cols >= 0) targetIdx = idx - cols;
+        else if (idx > 0) targetIdx = idx - 1;
+      } else if (dir === "down") {
+        if (idx + cols < rooms.length) targetIdx = idx + cols;
+        else if (idx + 1 < rooms.length) targetIdx = idx + 1;
+      }
+
+      if (targetIdx !== idx && targetIdx >= 0 && targetIdx < rooms.length) {
+        const temp = rooms[idx];
+        rooms[idx] = rooms[targetIdx];
+        rooms[targetIdx] = temp;
+      }
       updateAll();
+    }
+
+    function moveForemanSelected(dir) {
+      const sel = document.getElementById("foremanRoomSelect");
+      const id = sel ? parseInt(sel.value, 10) : selectedForemanRoomId;
+      if (!Number.isNaN(id)) {
+        moveRoomDirection(id, dir);
+      }
     }
 
     function changeRoomCount(id, delta) {
@@ -2113,6 +2388,9 @@
     function removeRoom(id) {
       if (rooms.length <= 1) return;
       rooms = rooms.filter(r => r.id !== id);
+      if (selectedForemanRoomId === id && rooms.length > 0) {
+        selectedForemanRoomId = rooms[0].id;
+      }
       updateAll();
     }
 
@@ -2129,9 +2407,10 @@
       const widthM = (!Number.isNaN(wVal) && wVal >= 0.5 && wVal <= 50) ? Number(wVal.toFixed(2)) : 3.5;
 
       const color = COLOR_PALETTE[rooms.length % COLOR_PALETTE.length];
+      const newId = nextRoomId++;
       rooms.push({
-        id: nextRoomId++,
-        key: `custom_${nextRoomId}`,
+        id: newId,
+        key: `custom_${newId}`,
         count: 1,
         lengthM,
         widthM,
@@ -2139,17 +2418,27 @@
         customName: name,
         customDesc: I18N[currentLang].customRoomDesc
       });
+      selectedForemanRoomId = newId;
       inp.value = "";
       updateAll();
     }
 
     function renderRoomList() {
       const box = document.getElementById("roomList");
-      box.innerHTML = rooms.map((r, idx) => {
+      const sel = document.getElementById("foremanRoomSelect");
+
+      if (!rooms.some(r => r.id === selectedForemanRoomId) && rooms.length > 0) {
+        selectedForemanRoomId = rooms[0].id;
+      }
+
+      if (sel) {
+        sel.innerHTML = rooms.map(r => `<option value="${r.id}">${escapeXml(getRoomDisplayName(r))}</option>`).join("");
+        sel.value = String(selectedForemanRoomId);
+      }
+
+      box.innerHTML = rooms.map((r) => {
         const displayName = getRoomDisplayName(r);
         const areaM2 = getRoomAreaM2(r);
-        const isFirst = idx === 0;
-        const isLast = idx === rooms.length - 1;
         return `
           <div class="room-item">
             <div class="room-name-wrap">
@@ -2181,8 +2470,10 @@
               <span class="room-area-badge">${areaM2} м²</span>
             </div>
             <div class="qty-controls">
-              <button type="button" class="move-btn" title="Вверх" ${isFirst ? "disabled" : ""} onclick="moveRoom(${r.id}, -1)">↑</button>
-              <button type="button" class="move-btn" title="Вниз" ${isLast ? "disabled" : ""} onclick="moveRoom(${r.id}, 1)">↓</button>
+              <button type="button" class="dir-btn" title="Вверх" onclick="moveRoomDirection(${r.id}, 'up')">↑</button>
+              <button type="button" class="dir-btn" title="Вниз" onclick="moveRoomDirection(${r.id}, 'down')">↓</button>
+              <button type="button" class="dir-btn" title="Налево" onclick="moveRoomDirection(${r.id}, 'left')">←</button>
+              <button type="button" class="dir-btn" title="Направо" onclick="moveRoomDirection(${r.id}, 'right')">→</button>
               <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
               <span class="qty-val">${r.count}</span>
               <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, 1)">+</button>
@@ -2234,6 +2525,7 @@
           const label = r.count > 1 ? `${baseName} ${i}` : baseName;
           const ordinal = corridor ? "" : t.roomOrdinal(++roomNumCounter);
           expandedRooms.push({
+            roomId: r.id,
             title: label,
             ordinal,
             isCorridor: corridor,
@@ -2506,15 +2798,13 @@
         <text x="${(dx + dw * 0.85 + 4).toFixed(1)}" y="${((dy + dh + py + ph) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackFront(sFront))}</text>
       `;
 
-      const n = Math.max(1, expandedRooms.length);
-      const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
-      const rowsCount = Math.ceil(n / cols);
+      const { activeList, cols, rowsCount } = buildRoomGrid(expandedRooms, floors);
 
       const colWeights = [];
       for (let c = 0; c < cols; c++) {
         let wMax = 0;
         for (let r = 0; r < rowsCount; r++) {
-          const rm = expandedRooms[r * cols + c];
+          const rm = activeList[r * cols + c];
           if (rm) wMax = Math.max(wMax, Math.max(1.0, parseFloat(rm.lengthM) || 3.5));
         }
         colWeights.push(wMax || 1);
@@ -2525,7 +2815,7 @@
       for (let r = 0; r < rowsCount; r++) {
         let hMax = 0;
         for (let c = 0; c < cols; c++) {
-          const rm = expandedRooms[r * cols + c];
+          const rm = activeList[r * cols + c];
           if (rm) hMax = Math.max(hMax, Math.max(1.0, parseFloat(rm.widthM) || 3.0));
         }
         rowWeights.push(hMax || 1);
@@ -2547,16 +2837,17 @@
         for (let c = 0; c < cols; c++) {
           const cw = (colWeights[c] / sumColW) * dw;
           const idx = r * cols + c;
-          const rm = expandedRooms[idx];
+          const rm = activeList[idx];
 
           if (rm) {
             const titleLine = rm.ordinal ? `${rm.ordinal} ${rm.title}` : rm.title;
             const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²)`;
-            const nameFont = n > 6 ? 7.4 : 8.6;
-            const dimFont = n > 6 ? 6.1 : 6.9;
+            const nameFont = activeList.length > 6 ? 7.4 : 8.6;
+            const dimFont = activeList.length > 6 ? 6.1 : 6.9;
+            const isSelected = rm.roomId === selectedForemanRoomId;
 
             cells += `
-              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="0.15" stroke="#1e293b" stroke-width="1.35"/>
+              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="${isSelected ? "0.26" : "0.15"}" stroke="${isSelected ? "#1d4ed8" : "#1e293b"}" stroke-width="${isSelected ? "2.0" : "1.35"}"/>
               <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${nameFont}" font-weight="800" fill="#0f172a">${escapeXml(titleLine)}</text>
               <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${dimFont}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>
             `;
@@ -2818,6 +3109,130 @@
           <div style="opacity:0.9; margin-top:3px;">${escapeXml(rm.desc)}</div>
         </div>
       `).join("");
+    }
+
+    function getSelectedTariff() {
+      return BILLING_PLANS.find(p => p.id === selectedTariffId) || BILLING_PLANS[0];
+    }
+
+    function selectTariff(planId) {
+      selectedTariffId = planId;
+      renderTariffs();
+    }
+
+    function renderTariffs() {
+      const listEl = document.getElementById("tariffList");
+      const statusEl = document.getElementById("tariffStatusBox");
+      const btnEl = document.getElementById("payPlanBtn");
+      const method = document.getElementById("paymentMethodSel")?.value || "stars";
+      if (!listEl || !statusEl || !btnEl) return;
+
+      const active = getSelectedTariff();
+
+      listEl.innerHTML = BILLING_PLANS.map(p => {
+        const isSel = p.id === active.id;
+        return `
+          <div class="tariff-card ${isSel ? "active" : ""}" onclick="selectTariff('${p.id}')">
+            <div class="tariff-top">
+              <span>${escapeXml(p.name)}</span>
+              <span class="tariff-price">${p.stars} ⭐ • ${escapeXml(p.fiatText)}</span>
+            </div>
+            <div class="tariff-desc">${escapeXml(p.desc)}</div>
+          </div>
+        `;
+      }).join("");
+
+      statusEl.textContent = `Выбран тариф: «${active.name}» (${active.days} дн.) • ${active.stars} ⭐ / ${active.fiatText}`;
+
+      if (method === "stars") {
+        btnEl.textContent = `⭐ Оплатить ${active.stars} Stars за «${active.name}»`;
+      } else if (method === "bot_invoice") {
+        btnEl.textContent = `🤖 Отправить счёт в бот (${active.stars} ⭐)`;
+      } else {
+        btnEl.textContent = `💳 Запросить реквизиты (${active.fiatText})`;
+      }
+    }
+
+    async function paySelectedTariff() {
+      const plan = getSelectedTariff();
+      const method = document.getElementById("paymentMethodSel")?.value || "stars";
+      const btn = document.getElementById("payPlanBtn");
+      const tgUser = tg?.initDataUnsafe?.user;
+      const clientName = document.getElementById("clientName")?.value.trim() || tgUser?.first_name || "";
+      const clientPhone = document.getElementById("clientPhone")?.value.trim() || "";
+
+      btn.disabled = true;
+      const prevLabel = btn.textContent;
+      btn.textContent = "⏳ Обработка...";
+
+      const payload = {
+        plan_id: plan.id,
+        payment_method: method,
+        owner_slug: ownerSlug,
+        tg_user_id: tgUser?.id || null,
+        client_name: clientName,
+        client_phone: clientPhone
+      };
+
+      try {
+        if (method === "stars") {
+          const res = await fetch(`${API_BASE}/api/billing/create-invoice`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.invoice_url && tg?.openInvoice) {
+              tg.openInvoice(data.invoice_url, (status) => {
+                if (status === "paid") {
+                  const msg = `✅ Оплата ${plan.stars} ⭐ по тарифу «${plan.name}» выполнена!`;
+                  if (tg?.showAlert) tg.showAlert(msg);
+                  else alert(msg);
+                }
+                btn.disabled = false;
+                btn.textContent = prevLabel;
+              });
+              return;
+            }
+          }
+        }
+
+        await fetch(`${API_BASE}/api/billing/request-plan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (tg?.sendData) {
+          tg.sendData(JSON.stringify({ action: "billing_request", ...payload }));
+        }
+
+        const doneMsg = method === "manager_transfer"
+          ? `💳 Заявка на реквизиты по тарифу «${plan.name}» (${plan.fiatText}) отправлена!`
+          : `🤖 Счёт / запрос по тарифу «${plan.name}» (${plan.stars} ⭐) отправлен в бот!`;
+
+        if (tg?.showAlert) tg.showAlert(doneMsg);
+        else alert(doneMsg);
+      } catch (e) {
+        const errMsg = "Не удалось связаться с сервером. Проверьте подключение или напишите в бот.";
+        if (tg?.showAlert) tg.showAlert(errMsg);
+        else alert(errMsg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevLabel;
+      }
+    }
+
+    function openSupportChat() {
+      const url = supportUrl || "https://t.me/raxmataka1";
+      if (tg?.openTelegramLink && url.includes("t.me/")) {
+        tg.openTelegramLink(url);
+      } else if (tg?.openLink) {
+        tg.openLink(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
     }
 
     function escapeXml(s) {
