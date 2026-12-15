@@ -905,32 +905,32 @@
     <div class="grid-2">
       <div>
         <label id="lblMBrick">Кирпич (1 шт)</label>
-        <input type="number" id="mBrickPrice" min="0" step="1" oninput="applyManualPrices()" />
+        <input type="number" id="mBrickPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mBrickTotal"></div>
       </div>
       <div>
         <label id="lblMCement">Цемент (1 мешок)</label>
-        <input type="number" id="mCementPrice" min="0" step="10" oninput="applyManualPrices()" />
+        <input type="number" id="mCementPrice" min="0" step="10" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mCementTotal"></div>
       </div>
       <div>
         <label id="lblMRebar">Арматура (1 кг)</label>
-        <input type="number" id="mRebarPrice" min="0" step="1" oninput="applyManualPrices()" />
+        <input type="number" id="mRebarPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mRebarTotal"></div>
       </div>
       <div>
         <label id="lblMSand">Песок и щебень (1 м³)</label>
-        <input type="number" id="mSandPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <input type="number" id="mSandPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mSandTotal"></div>
       </div>
       <div>
         <label id="lblMRoof">Металлочерепица (1 м²)</label>
-        <input type="number" id="mRoofPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <input type="number" id="mRoofPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mRoofTotal"></div>
       </div>
       <div>
         <label id="lblMFinish">Отделка «Стандарт» (1 м²)</label>
-        <input type="number" id="mFinishPrice" min="0" step="50" oninput="applyManualPrices()" />
+        <input type="number" id="mFinishPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mFinishTotal"></div>
       </div>
     </div>
@@ -939,22 +939,22 @@
     <div class="grid-2">
       <div>
         <label id="lblMLaborFound">Фундамент (1 м²)</label>
-        <input type="number" id="mLaborFoundPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <input type="number" id="mLaborFoundPrice" min="0" step="100" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mLaborFoundTotal"></div>
       </div>
       <div>
         <label id="lblMLaborWall">Стены (1 м²)</label>
-        <input type="number" id="mLaborWallPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <input type="number" id="mLaborWallPrice" min="0" step="100" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mLaborWallTotal"></div>
       </div>
       <div>
         <label id="lblMLaborRoof">Кровля (1 м²)</label>
-        <input type="number" id="mLaborRoofPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <input type="number" id="mLaborRoofPrice" min="0" step="100" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mLaborRoofTotal"></div>
       </div>
       <div>
         <label id="lblMLaborFinish">Отделка (1 м²)</label>
-        <input type="number" id="mLaborFinishPrice" min="0" step="100" oninput="applyManualPrices()" />
+        <input type="number" id="mLaborFinishPrice" min="0" step="100" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mLaborFinishTotal"></div>
       </div>
     </div>
@@ -1075,7 +1075,7 @@
         </div>
         <div>
           <label id="lblCustomMatPrice">Цена за ед.</label>
-          <input type="number" id="customMatPrice" min="0" step="10" value="1000" />
+          <input type="number" id="customMatPrice" min="0" step="10" value="0" />
         </div>
       </div>
 
@@ -1482,10 +1482,10 @@
         mRoof: "Metallocherepitsa (1 m²)",
         mFinish: "Pardozlash «Standart» (1 m²)",
         manualLaborSubhead: "👷 Brigada ishlari (1 m² uchun)",
-        mLaborFound: "Poydevor (1 m²)",
-        mLaborWall: "Devorlar (1 m²)",
-        mLaborRoof: "Tom yopish (1 m²)",
-        mLaborFinish: "Pardozlash (1 m²)",
+        mLaborFound: "Poydevor (1 м²)",
+        mLaborWall: "Devorlar (1 м²)",
+        mLaborRoof: "Tom yopish (1 м²)",
+        mLaborFinish: "Pardozlash (1 м²)",
         manualDimSubhead: "📐 Uy va chegaradan masofa parametrlari",
         lblFloorHeight: "Qavat balandligi (m)",
         lblWallThickness: "Devor qalinligi (m)",
@@ -1816,33 +1816,33 @@
 
     const BASE_RATES = {
       wall: {
-        brick: { perM2Wall: 72, pricePerUnit: 95, color: "#fed7aa", stroke: "#c2410c", photoFilter: "none" },
-        gasblock: { perM2Wall: 16, pricePerUnit: 480, color: "#e2e8f0", stroke: "#475569", photoFilter: "grayscale(0.45) brightness(1.06)" },
-        cinderblock: { perM2Wall: 25, pricePerUnit: 260, color: "#cbd5e1", stroke: "#334155", photoFilter: "grayscale(0.75) contrast(1.05)" }
+        brick: { perM2Wall: 72, pricePerUnit: 0, color: "#fed7aa", stroke: "#c2410c", photoFilter: "none" },
+        gasblock: { perM2Wall: 16, pricePerUnit: 0, color: "#e2e8f0", stroke: "#475569", photoFilter: "grayscale(0.45) brightness(1.06)" },
+        cinderblock: { perM2Wall: 25, pricePerUnit: 0, color: "#cbd5e1", stroke: "#334155", photoFilter: "grayscale(0.75) contrast(1.05)" }
       },
       roof: {
-        metal_tile: { pricePerM2: 4900, roofColor: "#dc2626", hueRotate: "0deg" },
-        corrugated: { pricePerM2: 3600, roofColor: "#2563eb", hueRotate: "18deg" },
-        soft_roof: { pricePerM2: 6400, roofColor: "#7c3aed", hueRotate: "-15deg" }
+        metal_tile: { pricePerM2: 0, roofColor: "#dc2626", hueRotate: "0deg" },
+        corrugated: { pricePerM2: 0, roofColor: "#2563eb", hueRotate: "18deg" },
+        soft_roof: { pricePerM2: 0, roofColor: "#7c3aed", hueRotate: "-15deg" }
       },
       found: {
         strip: { cementMult: 1.0, rebarMult: 1.0 },
         slab: { cementMult: 1.35, rebarMult: 1.3 }
       },
       finish: {
-        standard: { pricePerM2: 3200 },
-        comfort: { pricePerM2: 5200 }
+        standard: { pricePerM2: 0 },
+        comfort: { pricePerM2: 0 }
       },
-      cementBagPrice: 2400,
-      rebarKgPrice: 360,
-      sandM3Price: 5500
+      cementBagPrice: 0,
+      rebarKgPrice: 0,
+      sandM3Price: 0
     };
 
     const LABOR_RATES = {
-      wallPerM2: { brick: 5500, gasblock: 4200, cinderblock: 4500 },
-      foundPerM2: { strip: 8500, slab: 11500 },
-      roofPerM2: { metal_tile: 4500, corrugated: 3800, soft_roof: 5800 },
-      finishPerM2: { standard: 3500, comfort: 5500 }
+      wallPerM2: { brick: 0, gasblock: 0, cinderblock: 0 },
+      foundPerM2: { strip: 0, slab: 0 },
+      roofPerM2: { metal_tile: 0, corrugated: 0, soft_roof: 0 },
+      finishPerM2: { standard: 0, comfort: 0 }
     };
 
     const CURRENCY_CODE_TO_SYMBOL = { KZT: "₸", RUB: "₽", USD: "$", UZS: "сум" };
@@ -2105,30 +2105,46 @@
       document.getElementById("setbackRightInput").value = BUILDER_PARAMS.setbackRight;
     }
 
+    function readPriceInput(id) {
+      const val = parseFloat(document.getElementById(id).value);
+      return (!Number.isNaN(val) && val >= 0) ? val : 0;
+    }
+
     function applyManualPrices() {
-      const brick = parseFloat(document.getElementById("mBrickPrice").value);
-      const cement = parseFloat(document.getElementById("mCementPrice").value);
-      const rebar = parseFloat(document.getElementById("mRebarPrice").value);
-      const sand = parseFloat(document.getElementById("mSandPrice").value);
-      const roof = parseFloat(document.getElementById("mRoofPrice").value);
-      const finish = parseFloat(document.getElementById("mFinishPrice").value);
+      const brick = readPriceInput("mBrickPrice");
+      const cement = readPriceInput("mCementPrice");
+      const rebar = readPriceInput("mRebarPrice");
+      const sand = readPriceInput("mSandPrice");
+      const roof = readPriceInput("mRoofPrice");
+      const finish = readPriceInput("mFinishPrice");
 
-      const laborFound = parseFloat(document.getElementById("mLaborFoundPrice").value);
-      const laborWall = parseFloat(document.getElementById("mLaborWallPrice").value);
-      const laborRoof = parseFloat(document.getElementById("mLaborRoofPrice").value);
-      const laborFinish = parseFloat(document.getElementById("mLaborFinishPrice").value);
+      const laborFound = readPriceInput("mLaborFoundPrice");
+      const laborWall = readPriceInput("mLaborWallPrice");
+      const laborRoof = readPriceInput("mLaborRoofPrice");
+      const laborFinish = readPriceInput("mLaborFinishPrice");
 
-      if (!Number.isNaN(brick) && brick >= 0) BASE_RATES.wall.brick.pricePerUnit = brick;
-      if (!Number.isNaN(cement) && cement >= 0) BASE_RATES.cementBagPrice = cement;
-      if (!Number.isNaN(rebar) && rebar >= 0) BASE_RATES.rebarKgPrice = rebar;
-      if (!Number.isNaN(sand) && sand >= 0) BASE_RATES.sandM3Price = sand;
-      if (!Number.isNaN(roof) && roof >= 0) BASE_RATES.roof.metal_tile.pricePerM2 = roof;
-      if (!Number.isNaN(finish) && finish >= 0) BASE_RATES.finish.standard.pricePerM2 = finish;
+      BASE_RATES.wall.brick.pricePerUnit = brick;
+      BASE_RATES.wall.gasblock.pricePerUnit = brick;
+      BASE_RATES.wall.cinderblock.pricePerUnit = brick;
+      BASE_RATES.cementBagPrice = cement;
+      BASE_RATES.rebarKgPrice = rebar;
+      BASE_RATES.sandM3Price = sand;
+      BASE_RATES.roof.metal_tile.pricePerM2 = roof;
+      BASE_RATES.roof.corrugated.pricePerM2 = roof;
+      BASE_RATES.roof.soft_roof.pricePerM2 = roof;
+      BASE_RATES.finish.standard.pricePerM2 = finish;
+      BASE_RATES.finish.comfort.pricePerM2 = finish;
 
-      if (!Number.isNaN(laborFound) && laborFound >= 0) LABOR_RATES.foundPerM2.strip = laborFound;
-      if (!Number.isNaN(laborWall) && laborWall >= 0) LABOR_RATES.wallPerM2.brick = laborWall;
-      if (!Number.isNaN(laborRoof) && laborRoof >= 0) LABOR_RATES.roofPerM2.metal_tile = laborRoof;
-      if (!Number.isNaN(laborFinish) && laborFinish >= 0) LABOR_RATES.finishPerM2.standard = laborFinish;
+      LABOR_RATES.foundPerM2.strip = laborFound;
+      LABOR_RATES.foundPerM2.slab = laborFound;
+      LABOR_RATES.wallPerM2.brick = laborWall;
+      LABOR_RATES.wallPerM2.gasblock = laborWall;
+      LABOR_RATES.wallPerM2.cinderblock = laborWall;
+      LABOR_RATES.roofPerM2.metal_tile = laborRoof;
+      LABOR_RATES.roofPerM2.corrugated = laborRoof;
+      LABOR_RATES.roofPerM2.soft_roof = laborRoof;
+      LABOR_RATES.finishPerM2.standard = laborFinish;
+      LABOR_RATES.finishPerM2.comfort = laborFinish;
 
       updateAll();
     }
@@ -2153,20 +2169,22 @@
     }
 
     function resetManualPrices() {
-      BASE_RATES.wall.brick.pricePerUnit = 95;
-      BASE_RATES.cementBagPrice = 2400;
-      BASE_RATES.rebarKgPrice = 360;
-      BASE_RATES.sandM3Price = 5500;
-      BASE_RATES.roof.metal_tile.pricePerM2 = 4900;
-      BASE_RATES.roof.corrugated.pricePerM2 = 3600;
-      BASE_RATES.roof.soft_roof.pricePerM2 = 6400;
-      BASE_RATES.finish.standard.pricePerM2 = 3200;
-      BASE_RATES.finish.comfort.pricePerM2 = 5200;
+      BASE_RATES.wall.brick.pricePerUnit = 0;
+      BASE_RATES.wall.gasblock.pricePerUnit = 0;
+      BASE_RATES.wall.cinderblock.pricePerUnit = 0;
+      BASE_RATES.cementBagPrice = 0;
+      BASE_RATES.rebarKgPrice = 0;
+      BASE_RATES.sandM3Price = 0;
+      BASE_RATES.roof.metal_tile.pricePerM2 = 0;
+      BASE_RATES.roof.corrugated.pricePerM2 = 0;
+      BASE_RATES.roof.soft_roof.pricePerM2 = 0;
+      BASE_RATES.finish.standard.pricePerM2 = 0;
+      BASE_RATES.finish.comfort.pricePerM2 = 0;
 
-      LABOR_RATES.foundPerM2 = { strip: 8500, slab: 11500 };
-      LABOR_RATES.wallPerM2 = { brick: 5500, gasblock: 4200, cinderblock: 4500 };
-      LABOR_RATES.roofPerM2 = { metal_tile: 4500, corrugated: 3800, soft_roof: 5800 };
-      LABOR_RATES.finishPerM2 = { standard: 3500, comfort: 5500 };
+      LABOR_RATES.foundPerM2 = { strip: 0, slab: 0 };
+      LABOR_RATES.wallPerM2 = { brick: 0, gasblock: 0, cinderblock: 0 };
+      LABOR_RATES.roofPerM2 = { metal_tile: 0, corrugated: 0, soft_roof: 0 };
+      LABOR_RATES.finishPerM2 = { standard: 0, comfort: 0 };
 
       BUILDER_PARAMS.floorHeight = 2.9;
       BUILDER_PARAMS.wallThickness = 0.38;
@@ -2227,6 +2245,7 @@
       });
 
       nameInp.value = "";
+      priceInp.value = "0";
       updateAll();
     }
 
@@ -2300,22 +2319,6 @@
           const symbol = CURRENCY_CODE_TO_SYMBOL[code] || code;
           ensureCurrencyOption(symbol);
           currencySwitchFactor = 1;
-        }
-
-        if (cfg.prices && typeof cfg.prices === "object") {
-          const p = cfg.prices;
-          if (typeof p.brick_m3 === "number" && p.brick_m3 > 0) {
-            BASE_RATES.wall.brick.pricePerUnit = Math.max(1, Math.round(p.brick_m3 / 72));
-          }
-          if (typeof p.concrete_m3 === "number" && p.concrete_m3 > 0) {
-            BASE_RATES.cementBagPrice = Math.max(1, Math.round(p.concrete_m3 / 10));
-          }
-          if (typeof p.rebar_ton === "number" && p.rebar_ton > 0) {
-            BASE_RATES.rebarKgPrice = Math.max(1, Math.round(p.rebar_ton / 1000));
-          }
-          if (typeof p.roof_m2 === "number" && p.roof_m2 > 0) {
-            BASE_RATES.roof.metal_tile.pricePerM2 = p.roof_m2;
-          }
         }
       } catch (e) {
         console.warn("Config fallback:", e);
