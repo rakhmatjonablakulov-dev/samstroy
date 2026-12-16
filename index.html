@@ -117,8 +117,42 @@
       margin: 8px 0 6px;
     }
 
+    .mat-spec-card {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .mat-spec-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mat-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .mat-spec-grid input {
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+
+    .mat-spec-grid label {
+      margin: 2px 0 3px;
+      font-size: 11px;
+    }
+
     .manual-line-total {
-      margin-top: 4px;
+      margin-top: 6px;
       font-size: 11px;
       font-weight: 700;
       color: #1d4ed8;
@@ -196,14 +230,57 @@
 
     .room-item {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 7px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
       padding: 9px 10px;
+    }
+
+    .room-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .room-wall-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .room-wall-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .room-wall-select {
+      flex: 1;
+      min-width: 150px;
+      padding: 5px 8px !important;
+      font-size: 12px !important;
+      font-weight: 700;
+      border-radius: 8px !important;
+      background: #fff !important;
+    }
+
+    .room-wall-thick-input {
+      width: 66px !important;
+      padding: 5px 6px !important;
+      font-size: 12px !important;
+      font-weight: 800;
+      text-align: right;
+      border-radius: 8px !important;
+      background: #fff !important;
     }
 
     .room-name-wrap {
@@ -420,14 +497,22 @@
       gap: 8px;
       margin-top: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .add-row-dim {
-      width: 78px !important;
+      width: 72px !important;
       flex-shrink: 0;
       text-align: right;
       padding: 8px 8px !important;
       font-size: 14px !important;
+    }
+
+    .add-row-wall {
+      flex: 1;
+      min-width: 135px;
+      padding: 8px 8px !important;
+      font-size: 13px !important;
     }
 
     .add-btn {
@@ -587,6 +672,13 @@
       width: 14px;
       height: 7px;
       background: #1e293b;
+      display: inline-block;
+    }
+
+    .legend-part {
+      width: 14px;
+      height: 3px;
+      background: #64748b;
       display: inline-block;
     }
 
@@ -843,6 +935,8 @@
       .add-mat-btn,
       .custom-mat-form,
       .room-dim-input,
+      .room-wall-select,
+      .room-wall-thick-input,
       .dir-btn,
       .qty-btn,
       .del-btn,
@@ -893,46 +987,140 @@
     <p id="heroSubtitle">Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
   </div>
 
-  <!-- 2. РУЧНЫЕ ЦЕНЫ И ПАРАМЕТРЫ ПРОРАБА -->
+  <!-- 2. РУЧНЫЕ ЦЕНЫ, МАРКА, РАЗМЕР МАТЕРИАЛОВ И ПАРАМЕТРЫ ПРОРАБА -->
   <details class="manual-box" id="manualPricesBox" open>
     <summary>
-      <span id="manualSummaryText">⚙️ Ручные цены и параметры прораба</span>
+      <span id="manualSummaryText">⚙️ Цена, марка, размер материалов и стены прораба</span>
       <span>▼</span>
     </summary>
     <p class="manual-hint" id="manualHintText">
-      Введите цену за единицу — ниже каждого поля сразу показан объём и итог по этой графе.
+      Прораб сам указывает марку, размер/фасовку и цену каждого кладочного и строительного материала, а также расход (шт/м³ кладки).
     </p>
-    <div class="grid-2">
-      <div>
-        <label id="lblMBrick">Кирпич (1 шт)</label>
-        <input type="number" id="mBrickPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mBrickTotal"></div>
+
+    <!-- Кладочный материал (кирпич / газоблок / пескоблок) -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMBrick">🧱 Кладочный материал (кирпич / блок, 1 шт)</span>
       </div>
-      <div>
-        <label id="lblMCement">Цемент (1 мешок)</label>
-        <input type="number" id="mCementPrice" min="0" step="10" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mCementTotal"></div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMBrickGrade">Марка / прочность</label>
+          <input type="text" id="mBrickGrade" placeholder="Напр.: М-150 / D500" value="М-150" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMBrickSize">Размер (Д×Ш×В, мм)</label>
+          <input type="text" id="mBrickSize" placeholder="Напр.: 250×120×65 мм" value="250×120×65 мм" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMBrickNorm">Расход (шт на 1 м³ кладки)</label>
+          <input type="number" id="mBrickNorm" min="1" max="2000" step="1" value="400" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMBrickPrice">Цена за 1 шт</label>
+          <input type="number" id="mBrickPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
+        </div>
       </div>
-      <div>
-        <label id="lblMRebar">Арматура (1 кг)</label>
-        <input type="number" id="mRebarPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mRebarTotal"></div>
+      <div class="manual-line-total" id="mBrickTotal"></div>
+    </div>
+
+    <!-- Цемент -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMCement">🪨 Цемент (1 мешок)</span>
       </div>
-      <div>
-        <label id="lblMSand">Песок и щебень (1 м³)</label>
-        <input type="number" id="mSandPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mSandTotal"></div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMCementGrade">Марка цемента</label>
+          <input type="text" id="mCementGrade" placeholder="Напр.: М-400 Д20 / М-500" value="М-400" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMCementSize">Вес / фасовка</label>
+          <input type="text" id="mCementSize" placeholder="Напр.: 50 кг" value="50 кг" oninput="applyManualPrices()" />
+        </div>
       </div>
-      <div>
-        <label id="lblMRoof">Металлочерепица (1 м²)</label>
-        <input type="number" id="mRoofPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mRoofTotal"></div>
+      <label id="lblMCementPrice">Цена за 1 мешок</label>
+      <input type="number" id="mCementPrice" min="0" step="10" value="0" oninput="applyManualPrices()" />
+      <div class="manual-line-total" id="mCementTotal"></div>
+    </div>
+
+    <!-- Арматура -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMRebar">🔩 Арматура (1 кг)</span>
       </div>
-      <div>
-        <label id="lblMFinish">Отделка «Стандарт» (1 м²)</label>
-        <input type="number" id="mFinishPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
-        <div class="manual-line-total" id="mFinishTotal"></div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMRebarGrade">Марка стали</label>
+          <input type="text" id="mRebarGrade" placeholder="Напр.: А500С / А400" value="А500С" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMRebarSize">Диаметр / длина</label>
+          <input type="text" id="mRebarSize" placeholder="Напр.: Ø 12 мм, 11.7 м" value="Ø 12 мм" oninput="applyManualPrices()" />
+        </div>
       </div>
+      <label id="lblMRebarPrice">Цена за 1 кг</label>
+      <input type="number" id="mRebarPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
+      <div class="manual-line-total" id="mRebarTotal"></div>
+    </div>
+
+    <!-- Песок и щебень -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMSand">⛰️ Песок и щебень (1 м³)</span>
+      </div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMSandGrade">Марка / тип</label>
+          <input type="text" id="mSandGrade" placeholder="Напр.: М-1000 гранитный" value="Мытый / М-800" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMSandSize">Фракция / размер</label>
+          <input type="text" id="mSandSize" placeholder="Напр.: 5–20 мм" value="5–20 мм" oninput="applyManualPrices()" />
+        </div>
+      </div>
+      <label id="lblMSandPrice">Цена за 1 м³</label>
+      <input type="number" id="mSandPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
+      <div class="manual-line-total" id="mSandTotal"></div>
+    </div>
+
+    <!-- Кровля -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMRoof">🏠 Кровельный материал (1 м²)</span>
+      </div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMRoofGrade">Марка / профиль</label>
+          <input type="text" id="mRoofGrade" placeholder="Напр.: Монтеррей / С-21" value="Монтеррей" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMRoofSize">Толщина / размер листа</label>
+          <input type="text" id="mRoofSize" placeholder="Напр.: 0.50 мм, 1180×2250" value="0.50 мм" oninput="applyManualPrices()" />
+        </div>
+      </div>
+      <label id="lblMRoofPrice">Цена за 1 м²</label>
+      <input type="number" id="mRoofPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
+      <div class="manual-line-total" id="mRoofTotal"></div>
+    </div>
+
+    <!-- Отделка -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span id="lblMFinish">🎨 Отделка (1 м²)</span>
+      </div>
+      <div class="mat-spec-grid">
+        <div>
+          <label id="lblMFinishGrade">Марка / состав</label>
+          <input type="text" id="mFinishGrade" placeholder="Напр.: Гипсовая / цементная" value="Стандарт" oninput="applyManualPrices()" />
+        </div>
+        <div>
+          <label id="lblMFinishSize">Слой / фасовка</label>
+          <input type="text" id="mFinishSize" placeholder="Напр.: слой 15 мм, 30 кг" value="слой 15 мм" oninput="applyManualPrices()" />
+        </div>
+      </div>
+      <label id="lblMFinishPrice">Цена за 1 м²</label>
+      <input type="number" id="mFinishPrice" min="0" step="50" value="0" oninput="applyManualPrices()" />
+      <div class="manual-line-total" id="mFinishTotal"></div>
     </div>
 
     <div class="manual-subhead" id="manualLaborSubhead">👷 Работы бригады (за 1 м²)</div>
@@ -943,7 +1131,7 @@
         <div class="manual-line-total" id="mLaborFoundTotal"></div>
       </div>
       <div>
-        <label id="lblMLaborWall">Стены (1 м²)</label>
+        <label id="lblMLaborWall">Кладка стен (1 м²)</label>
         <input type="number" id="mLaborWallPrice" min="0" step="100" value="0" oninput="applyManualPrices()" />
         <div class="manual-line-total" id="mLaborWallTotal"></div>
       </div>
@@ -959,15 +1147,19 @@
       </div>
     </div>
 
-    <div class="manual-subhead" id="manualDimSubhead">📐 Параметры дома и отступов прораба</div>
+    <div class="manual-subhead" id="manualDimSubhead">📐 Высота этажа, базовые стены и отступы прораба</div>
     <div class="grid-2">
       <div>
         <label id="lblFloorHeight">Высота этажа (м)</label>
         <input type="number" id="floorHeightInput" min="2.2" max="5.0" step="0.1" value="2.9" oninput="applyBuilderParams()" />
       </div>
       <div>
-        <label id="lblWallThickness">Толщина стен (м)</label>
-        <input type="number" id="wallThicknessInput" min="0.15" max="0.8" step="0.05" value="0.38" oninput="applyBuilderParams()" />
+        <label id="lblWallThickness">Наружная стена по умолч. (м)</label>
+        <input type="number" id="wallThicknessInput" min="0.10" max="1.0" step="0.01" value="0.38" oninput="applyBuilderParams()" />
+      </div>
+      <div>
+        <label id="lblPartitionThickness">Перегородка по умолч. (м)</label>
+        <input type="number" id="partitionThicknessInput" min="0.08" max="0.5" step="0.01" value="0.12" oninput="applyBuilderParams()" />
       </div>
       <div>
         <label id="lblSetbackFront">Отступ спереди (м)</label>
@@ -1014,7 +1206,7 @@
       </div>
       <div>
         <label id="lblWallMat">Материал стен</label>
-        <select id="wallMat" onchange="updateAll()"></select>
+        <select id="wallMat" onchange="onWallMatChange()"></select>
       </div>
     </div>
 
@@ -1050,12 +1242,23 @@
   <div class="card">
     <div class="card-title" id="secCustomMat">➕ Добавить свои стройматериалы</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="customMatHint">
-      Укажите название материала, количество и цену за единицу — позиция сразу добавится в смету.
+      Укажите название, марку, размер, количество и цену за единицу — позиция сразу добавится в смету.
     </div>
 
     <div class="custom-mat-form">
       <label id="lblCustomMatName">Название материала</label>
       <input type="text" id="customMatName" />
+
+      <div class="grid-2">
+        <div>
+          <label id="lblCustomMatGrade">Марка / тип</label>
+          <input type="text" id="customMatGrade" placeholder="Напр.: М-200 / ЭППС" />
+        </div>
+        <div>
+          <label id="lblCustomMatSize">Размер / фасовка</label>
+          <input type="text" id="customMatSize" placeholder="Напр.: 1200×600×50 мм" />
+        </div>
+      </div>
 
       <div class="grid-3">
         <div>
@@ -1085,11 +1288,11 @@
     <div class="room-list" id="customMatList"></div>
   </div>
 
-  <!-- 5. КОМНАТЫ: РАЗМЕР, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО -->
+  <!-- 5. КОМНАТЫ: РАЗМЕР, ТОЛЩИНА СТЕН, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО -->
   <div class="card">
-    <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), направление ↑↓←→ и количество</div>
+    <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), толщина стен (м) и расположение</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
-      Задайте <b>длину × ширину (м)</b>, двигайте комнаты по плану кнопками <b>↑ ↓ ← →</b> (вверх, вниз, влево, вправо) и меняйте количество <b>+ / −</b>.
+      Для каждой комнаты прораб задаёт <b>длину × ширину (м)</b> и <b>толщину стен (м)</b> (наружная стена 0.38–0.51 м, перегородка 0.12 м и т.д.).
     </div>
 
     <div class="room-list" id="roomList"></div>
@@ -1113,6 +1316,14 @@
         <input type="number" id="newRoomLen" class="add-row-dim" min="1" max="30" step="0.1" value="4.0" title="Длина, м" />
         <span class="room-dim-sep">×</span>
         <input type="number" id="newRoomWid" class="add-row-dim" min="1" max="30" step="0.1" value="3.5" title="Ширина, м" />
+        <select id="newRoomWallType" class="add-row-wall" onchange="onNewRoomWallTypeChange()">
+          <option value="outer_38">Наружная (0.38 м)</option>
+          <option value="outer_51">Наружная утолщ. (0.51 м)</option>
+          <option value="inner_25">Внутр. несущая (0.25 м)</option>
+          <option value="part_12">Перегородка (0.12 м)</option>
+          <option value="custom">Своя толщина (м)</option>
+        </select>
+        <input type="number" id="newRoomWallThick" class="add-row-dim" min="0.08" max="1.0" step="0.01" value="0.38" title="Толщина стены, м" />
         <button type="button" class="add-btn" id="btnAddRoom" onclick="addRoom()">+ Добавить</button>
       </div>
     </div>
@@ -1131,7 +1342,8 @@
     </div>
     <button type="button" class="btn-plan-bot" id="sendPlanBotBtn" onclick="sendPlanToBot()">📤 Отправить чертёж в бот</button>
     <div class="blueprint-legend">
-      <span class="legend-item"><span class="legend-wall"></span><span id="legWall">Несущая стена</span></span>
+      <span class="legend-item"><span class="legend-wall"></span><span id="legWall">Наружная / несущая</span></span>
+      <span class="legend-item"><span class="legend-part"></span><span id="legPart">Перегородка</span></span>
       <span class="legend-item"><span class="legend-win"></span><span id="legWin">Окно (1.5×1.4 м)</span></span>
       <span class="legend-item"><span class="legend-door"></span><span id="legDoor">Дверь (0.9×2.1 м)</span></span>
       <span class="legend-item"><span class="legend-setback"></span><span id="legSetback">Отступы от границ</span></span>
@@ -1162,7 +1374,7 @@
     <table>
       <thead>
         <tr>
-          <th id="thMatName">Материал</th>
+          <th id="thMatName">Материал (марка, размер)</th>
           <th class="num" id="thMatQty">Расход</th>
           <th class="num" id="thMatSum">Сумма</th>
         </tr>
@@ -1194,6 +1406,10 @@
     <div class="summary-row">
       <span id="lblTotalRooms">Всего комнат:</span>
       <strong id="totalRoomsCount">5 комн.</strong>
+    </div>
+    <div class="summary-row">
+      <span id="lblWallVolBanner">Кладка стен (объём / площадь):</span>
+      <strong id="wallVolInfo">0 м³ / 0 м²</strong>
     </div>
     <hr class="summary-divider" />
     <div class="summary-row">
@@ -1258,10 +1474,45 @@
     const BUILDER_PARAMS = {
       floorHeight: 2.9,
       wallThickness: 0.38,
+      partitionThickness: 0.12,
       setbackFront: 3.0,
       setbackBack: 2.0,
       setbackLeft: 1.5,
       setbackRight: 1.5
+    };
+
+    const MATERIAL_SPECS = {
+      masonry: {
+        grade: "М-150",
+        size: "250×120×65 мм",
+        unitsPerM3: 400
+      },
+      cement: {
+        grade: "М-400",
+        size: "50 кг"
+      },
+      rebar: {
+        grade: "А500С",
+        size: "Ø 12 мм"
+      },
+      sand: {
+        grade: "Мытый / М-800",
+        size: "5–20 мм"
+      },
+      roof: {
+        grade: "Монтеррей",
+        size: "0.50 мм"
+      },
+      finish: {
+        grade: "Стандарт",
+        size: "слой 15 мм"
+      }
+    };
+
+    const WALL_PRESETS_BY_MAT = {
+      brick: { grade: "М-150", size: "250×120×65 мм", unitsPerM3: 400, defaultThick: 0.38 },
+      gasblock: { grade: "D500 B2.5", size: "600×300×200 мм", unitsPerM3: 28, defaultThick: 0.30 },
+      cinderblock: { grade: "М-75", size: "390×190×188 мм", unitsPerM3: 72, defaultThick: 0.25 }
     };
 
     const BILLING_PLANS = [
@@ -1299,24 +1550,44 @@
         badgeDefault: "🏗️ СТРОЙ ДОМ САМ • АРХИТЕКТУРНЫЙ ПЛАН И СМЕТА",
         heroTitleDefault: "Дом, комнаты и материалы по вашему вкусу",
         heroTitleOwner: (name) => `Расчёт дома — ${name}`,
-        heroSubDefault: "Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу",
-        heroSubOwner: (phone) => `Телефон: ${phone}. Меняйте участок, этажность, комнаты и материалы — смета пересчитается сразу`,
-        manualSummary: "⚙️ Ручные цены и параметры прораба",
-        manualHint: "Введите цену за единицу — ниже каждого поля сразу показан объём и итог по этой графе.",
-        mBrick: "Кирпич (1 шт)",
-        mCement: "Цемент (1 мешок)",
-        mRebar: "Арматура (1 кг)",
-        mSand: "Песок и щебень (1 м³)",
-        mRoof: "Металлочерепица (1 м²)",
-        mFinish: "Отделка «Стандарт» (1 м²)",
+        heroSubDefault: "Меняйте размер участка, этажность, толщину стен и стройматериалы — чертёж и смета пересчитаются сразу",
+        heroSubOwner: (phone) => `Телефон: ${phone}. Меняйте участок, этажность, стены и материалы — смета пересчитается сразу`,
+        manualSummary: "⚙️ Цена, марка, размер материалов и стены прораба",
+        manualHint: "Прораб сам указывает марку, размер/фасовку и цену каждого кладочного и строительного материала, а также расход на 1 м³ кладки.",
+        mBrick: "🧱 Кладочный материал (кирпич / блок, 1 шт)",
+        mBrickGrade: "Марка / прочность",
+        mBrickSize: "Размер (Д×Ш×В, мм)",
+        mBrickNorm: "Расход (шт на 1 м³ кладки)",
+        mBrickPrice: "Цена за 1 шт",
+        mCement: "🪨 Цемент (1 мешок)",
+        mCementGrade: "Марка цемента",
+        mCementSize: "Вес / фасовка",
+        mCementPrice: "Цена за 1 мешок",
+        mRebar: "🔩 Арматура (1 кг)",
+        mRebarGrade: "Марка стали",
+        mRebarSize: "Диаметр / длина",
+        mRebarPrice: "Цена за 1 кг",
+        mSand: "⛰️ Песок и щебень (1 м³)",
+        mSandGrade: "Марка / тип",
+        mSandSize: "Фракция / размер",
+        mSandPrice: "Цена за 1 м³",
+        mRoof: "🏠 Кровельный материал (1 м²)",
+        mRoofGrade: "Марка / профиль",
+        mRoofSize: "Толщина / размер листа",
+        mRoofPrice: "Цена за 1 м²",
+        mFinish: "🎨 Отделка (1 м²)",
+        mFinishGrade: "Марка / состав",
+        mFinishSize: "Слой / фасовка",
+        mFinishPrice: "Цена за 1 м²",
         manualLaborSubhead: "👷 Работы бригады (за 1 м²)",
         mLaborFound: "Фундамент (1 м²)",
-        mLaborWall: "Стены (1 м²)",
+        mLaborWall: "Кладка стен (1 м²)",
         mLaborRoof: "Кровля (1 м²)",
         mLaborFinish: "Отделка (1 м²)",
-        manualDimSubhead: "📐 Параметры дома и отступов прораба",
+        manualDimSubhead: "📐 Высота этажа, базовые стены и отступы прораба",
         lblFloorHeight: "Высота этажа (м)",
-        lblWallThickness: "Толщина стен (м)",
+        lblWallThickness: "Наружная стена по умолч. (м)",
+        lblPartitionThickness: "Перегородка по умолч. (м)",
         lblSetbackFront: "Отступ спереди (м)",
         lblSetbackBack: "Отступ сзади (м)",
         lblSetbackLeft: "Отступ слева (м)",
@@ -1336,8 +1607,8 @@
         finishMat: "Отделка",
         cur: "Валюта",
         walls: {
-          brick: "Красный кирпич",
-          gasblock: "Газоблок D500",
+          brick: "Кирпич кладочный",
+          gasblock: "Газоблок",
           cinderblock: "Пескоблок / шлакоблок"
         },
         roofs: {
@@ -1348,19 +1619,33 @@
         founds: { strip: "Ленточный монолитный", slab: "Монолитная плита" },
         finishes: { standard: "Стандарт", comfort: "Комфорт" },
         secCustomMat: "➕ Добавить свои стройматериалы",
-        customMatHint: "Укажите название материала, количество и цену за единицу — позиция сразу добавится в смету.",
+        customMatHint: "Укажите название, марку, размер, количество и цену за единицу — позиция сразу добавится в смету.",
         lblCustomMatName: "Название материала",
-        customMatPlaceholder: "Например: Утеплитель, Гипсокартон, Профиль",
+        customMatPlaceholder: "Например: Облицовочный кирпич, Утеплитель, Гипсокартон",
+        lblCustomMatGrade: "Марка / тип",
+        lblCustomMatSize: "Размер / фасовка",
         lblCustomMatQty: "Количество",
         lblCustomMatUnit: "Ед. изм.",
         lblCustomMatPrice: "Цена за ед.",
         btnAddCustomMat: "+ Добавить материал",
         missingCustomMatAlert: "Введите название материала, количество > 0 и цену!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Комнаты: размер (м), направление ↑↓←→ и количество",
-        roomsHint: "Задайте <b>длину × ширину (м)</b>, двигайте комнаты по плану кнопками <b>↑ ↓ ← →</b> (вверх, вниз, влево, вправо) и меняйте количество <b>+ / −</b>.",
+        secRooms: "🛋️ Комнаты: размер (м), толщина стен (м) и расположение",
+        roomsHint: "Для каждой комнаты прораб задаёт <b>длину × ширину (м)</b> и <b>толщину стен (м)</b> (наружная стена 0.38–0.51 м, перегородка 0.12 м и т.д.).",
+        wallTypeLabel: "🧱 Стена:",
+        wallTypes: {
+          outer_38: "Наружная (0.38 м)",
+          outer_51: "Наружная утолщ. (0.51 м)",
+          inner_25: "Внутр. несущая (0.25 м)",
+          part_12: "Перегородка (0.12 м)",
+          custom: "Своя толщина (м)"
+        },
+        wallShortTag: (type, thick) => {
+          const isPart = type === "part_12" || thick <= 0.18;
+          return isPart ? `перег. ${thick.toFixed(2)}м` : `стена ${thick.toFixed(2)}м`;
+        },
         foremanPadTitle: "🧭 Пульт прораба: перемещение комнаты по плану",
-        newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Кабинет)",
+        newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Котельная)",
         btnAddRoom: "+ Добавить",
         secPlan: "📐 Архитектурный чертёж плана и участка",
         btnCopyPlan: "🖼️ Копировать чертёж",
@@ -1374,7 +1659,8 @@
         planCopiedAlert: "🖼️ Чертёж скопирован в буфер обмена",
         planDownloadedAlert: "⬇️ Чертёж скачан — файл сохранён на устройство",
         planExportError: "Не удалось скопировать картинку напрямую. Чертёж скачан в виде файла PNG.",
-        legWall: "Несущая стена",
+        legWall: "Наружная / несущая",
+        legPart: "Перегородка",
         legWin: "Окно (1.5×1.4 м)",
         legDoor: "Дверь (0.9×2.1 м)",
         legSetback: "Отступы от границ",
@@ -1388,19 +1674,19 @@
         setbackBack: (m) => `ТЫЛ: ${m} м`,
         setbackSide: (m) => `${m} м`,
         fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Внимание прорабу: по размерам комнат дом ${hw.toFixed(1)}×${hl.toFixed(1)} м превышает допустимую зону посадки на участке (${maxW.toFixed(1)}×${maxL.toFixed(1)} м с учётом отступов).`,
+          `⚠️ Внимание прорабу: по размерам комнат и толщине стен дом ${hw.toFixed(1)}×${hl.toFixed(1)} м превышает допустимую зону посадки на участке (${maxW.toFixed(1)}×${maxL.toFixed(1)} м с учётом отступов).`,
         planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
           `Чертёж (${f} эт.): участок ${w}×${l} м, дом по осям ${hw}×${hl} м (пятно ${footprint} м², ${n} комн.). Отступы: спереди ${sFront} м, сзади ${sBack} м, слева ${sLeft} м, справа ${sRight} м.`,
         secHouseView: "🏡 Как выглядит готовый дом и комнаты",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Готовый дом • ${wall} • ${roof} • ${hw}×${hl} м (${fl})`,
         secMaterials: "🧱 Стоимость материалов",
-        thMatName: "Материал",
+        thMatName: "Материал (марка, размер)",
         thMatQty: "Расход",
         thMatSum: "Сумма",
         matNames: {
-          brick: "Кирпич красный",
-          gasblock: "Газоблок D500",
+          brick: "Кирпич кладочный",
+          gasblock: "Газоблок",
           cinderblock: "Пескоблок / шлакоблок",
           found_strip: "Ленточный фундамент (цемент)",
           found_slab: "Монолитная плита (цемент)",
@@ -1419,7 +1705,7 @@
         thLaborSum: "Сумма",
         laborNames: {
           found: "Устройство фундамента",
-          wall: "Возведение стен",
+          wall: "Кладка наружных стен и перегородок",
           roof: "Монтаж кровли",
           finish: "Отделочные работы"
         },
@@ -1428,6 +1714,7 @@
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} м (${area} м², ${f} эт.) на ${w}×${l} м`,
         lblTotalRooms: "Всего комнат:",
         roomsCountUnit: (n) => `${n} комн.`,
+        lblWallVolBanner: "Кладка стен (объём / площадь):",
         lblMaterialsSub: "🧱 Материалы:",
         lblLaborSub: "👷 Работы бригады:",
         secBilling: "⭐ Тарифный план и способ оплаты",
@@ -1457,7 +1744,7 @@
           { name: "Спальня", desc: "Уютная спальная комната" },
           { name: "Детская комната", desc: "Светлая детская комната" },
           { name: "Кухня", desc: "Зона готовки и столовой" },
-          { name: "Коридор", desc: "Проходная зона по плану прораба" }
+          { name: "Коридор", desc: "Проходная зона / перегородки" }
         ],
         customRoomDesc: "Комната по запросу заказчика",
         exportPlot: (w, l, hw, hl, area, f) => `Участок: ${w}×${l} м, дом: ${hw}×${hl} м (${area} м², ${f} эт.)`,
@@ -1471,24 +1758,44 @@
         badgeDefault: "🏗️ UY QURILISHI • ARXITEKTURA REJASI VA SMETA",
         heroTitleDefault: "Uy, xonalar va materiallar oʻzingizga mos",
         heroTitleOwner: (name) => `Uy hisob-kitobi — ${name}`,
-        heroSubDefault: "Yer maydoni, qavatlar soni, xonalar va qurilish materiallarini oʻzgartiring — chizma va smeta darhol yangilanadi",
-        heroSubOwner: (phone) => `Telefon: ${phone}. Maydon, qavatlar, xonalar va materiallarni oʻzgartiring — smeta darhol yangilanadi`,
-        manualSummary: "⚙️ Qoʻlda narxlar va prorab parametrlari",
-        manualHint: "Birlik narxini kiriting — har bir maydon ostida hajm va shu band boʻyicha jami koʻrsatiladi.",
-        mBrick: "Gʻisht (1 dona)",
-        mCement: "Sement (1 qop)",
-        mRebar: "Armatura (1 kg)",
-        mSand: "Qum va shagʻal (1 m³)",
-        mRoof: "Metallocherepitsa (1 m²)",
-        mFinish: "Pardozlash «Standart» (1 m²)",
+        heroSubDefault: "Yer maydoni, qavatlar soni, devor qalinligi va materiallarni oʻzgartiring — chizma va smeta darhol yangilanadi",
+        heroSubOwner: (phone) => `Telefon: ${phone}. Maydon, qavatlar, devorlar va materiallarni oʻzgartiring — smeta darhol yangilanadi`,
+        manualSummary: "⚙️ Materiallar narxi, markasi, oʻlchami va devorlar",
+        manualHint: "Prorab har bir gʻisht/blok va qurilish materialining markasi, oʻlchami va narxini hamda 1 m³ terish sarfini oʻzi kiritadi.",
+        mBrick: "🧱 Terish materiali (gʻisht / blok, 1 dona)",
+        mBrickGrade: "Markasi / mustahkamligi",
+        mBrickSize: "Oʻlchami (U×K×B, mm)",
+        mBrickNorm: "Sarfi (1 m³ terishga dona)",
+        mBrickPrice: "1 dona narxi",
+        mCement: "🪨 Sement (1 qop)",
+        mCementGrade: "Sement markasi",
+        mCementSize: "Ogʻirligi / qadoq",
+        mCementPrice: "1 qop narxi",
+        mRebar: "🔩 Armatura (1 kg)",
+        mRebarGrade: "Poʻlat markasi",
+        mRebarSize: "Diametri / uzunligi",
+        mRebarPrice: "1 kg narxi",
+        mSand: "⛰️ Qum va shagʻal (1 m³)",
+        mSandGrade: "Markasi / turi",
+        mSandSize: "Fraksiya / oʻlcham",
+        mSandPrice: "1 m³ narxi",
+        mRoof: "🏠 Tom yopish materiali (1 m²)",
+        mRoofGrade: "Markasi / profil",
+        mRoofSize: "Qalinligi / list oʻlchami",
+        mRoofPrice: "1 m² narxi",
+        mFinish: "🎨 Pardozlash (1 m²)",
+        mFinishGrade: "Markasi / tarkibi",
+        mFinishSize: "Qatlam / qadoq",
+        mFinishPrice: "1 m² narxi",
         manualLaborSubhead: "👷 Brigada ishlari (1 m² uchun)",
-        mLaborFound: "Poydevor (1 м²)",
-        mLaborWall: "Devorlar (1 м²)",
-        mLaborRoof: "Tom yopish (1 м²)",
-        mLaborFinish: "Pardozlash (1 м²)",
-        manualDimSubhead: "📐 Uy va chegaradan masofa parametrlari",
+        mLaborFound: "Poydevor (1 m²)",
+        mLaborWall: "Devor terish (1 m²)",
+        mLaborRoof: "Tom yopish (1 m²)",
+        mLaborFinish: "Pardozlash (1 m²)",
+        manualDimSubhead: "📐 Qavat balandligi, devorlar va chegaradan masofa",
         lblFloorHeight: "Qavat balandligi (m)",
-        lblWallThickness: "Devor qalinligi (m)",
+        lblWallThickness: "Tashqi devor (standart, m)",
+        lblPartitionThickness: "Ichki peregродka (standart, m)",
         lblSetbackFront: "Old tomondan masofa (m)",
         lblSetbackBack: "Orqa tomondan masofa (m)",
         lblSetbackLeft: "Chap tomondan masofa (m)",
@@ -1508,8 +1815,8 @@
         finishMat: "Pardozlash",
         cur: "Valyuta",
         walls: {
-          brick: "Qizil gʻisht",
-          gasblock: "Gazoblok D500",
+          brick: "Terish gʻishti",
+          gasblock: "Gazoblok",
           cinderblock: "Shlakoblok / qumblok"
         },
         roofs: {
@@ -1520,19 +1827,33 @@
         founds: { strip: "Lentali monolit", slab: "Monolit plita" },
         finishes: { standard: "Standart", comfort: "Komfort" },
         secCustomMat: "➕ Oʻz qurilish materiallarini qoʻshish",
-        customMatHint: "Material nomi, miqdori va birligi narxini kiriting — darhol smetaga qoʻshiladi.",
+        customMatHint: "Material nomi, markasi, oʻlchami, miqdori va narxini kiriting — darhol smetaga qoʻshiladi.",
         lblCustomMatName: "Material nomi",
-        customMatPlaceholder: "Masalan: İzolyatsiya, Gipsokarton, Profil",
+        customMatPlaceholder: "Masalan: Pardoz gʻishti, Izolyatsiya, Gipsokarton",
+        lblCustomMatGrade: "Markasi / turi",
+        lblCustomMatSize: "Oʻlchami / qadoq",
         lblCustomMatQty: "Miqdori",
         lblCustomMatUnit: "Birligi",
         lblCustomMatPrice: "Birlik narxi",
         btnAddCustomMat: "+ Material qoʻshish",
         missingCustomMatAlert: "Material nomi, miqdori (>0) va narxini kiriting!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Xonalar: oʻlcham (m), yoʻnalish ↑↓←→ va soni",
-        roomsHint: "<b>Uzunlik × kenglik (m)</b> kiriting, xonalarni <b>↑ ↓ ← →</b> tugmalari bilan suring va sonini <b>+ / −</b> bilan oʻzgartiring.",
+        secRooms: "🛋️ Xonalar: oʻlcham (m), devor qalinligi (m) va joylashuvi",
+        roomsHint: "Har bir xona uchun prorab <b>uzunlik × kenglik (m)</b> va <b>devor qalinligini (m)</b> (tashqi devor 0.38–0.51 m, ichki devor 0.12 m) belgilaydi.",
+        wallTypeLabel: "🧱 Devor:",
+        wallTypes: {
+          outer_38: "Tashqi devor (0.38 m)",
+          outer_51: "Qalin tashqi (0.51 m)",
+          inner_25: "Ichki asosiy (0.25 m)",
+          part_12: "Peregorodka (0.12 m)",
+          custom: "Boshqa qalinlik (m)"
+        },
+        wallShortTag: (type, thick) => {
+          const isPart = type === "part_12" || thick <= 0.18;
+          return isPart ? `pereg. ${thick.toFixed(2)}m` : `devor ${thick.toFixed(2)}m`;
+        },
         foremanPadTitle: "🧭 Prorab pulti: xonani reja boʻylab surish",
-        newRoomPlaceholder: "Xona nomi (masalan: Garderob, Ish xonasi)",
+        newRoomPlaceholder: "Xona nomi (masalan: Garderob, Qozonxona)",
         btnAddRoom: "+ Qoʻshish",
         secPlan: "📐 Arxitektura chizmasi: reja va yer",
         btnCopyPlan: "🖼️ Chizmani nusxalash",
@@ -1546,7 +1867,8 @@
         planCopiedAlert: "🖼️ Chizma buferga nusxalandi",
         planDownloadedAlert: "⬇️ Chizma yuklab olindi",
         planExportError: "Rasmni toʻgʻridan-toʻgʻri nusxalab boʻlmadi. PNG fayl yuklab olindi.",
-        legWall: "Koʻtaruvchi devor",
+        legWall: "Tashqi / koʻtaruvchi",
+        legPart: "Peregorodka",
         legWin: "Deraza (1.5×1.4 m)",
         legDoor: "Eshik (0.9×2.1 m)",
         legSetback: "Chegaradan masofa",
@@ -1560,19 +1882,19 @@
         setbackBack: (m) => `ORQA: ${m} m`,
         setbackSide: (m) => `${m} m`,
         fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Prorab uchun ogohlantirish: xonalar oʻlchami boʻyicha uy ${hw.toFixed(1)}×${hl.toFixed(1)} m ruxsat etilgan maydondan (${maxW.toFixed(1)}×${maxL.toFixed(1)} m, chekinishlar bilan) katta.`,
+          `⚠️ Prorab uchun ogohlantirish: xonalar va devor qalinligi boʻyicha uy ${hw.toFixed(1)}×${hl.toFixed(1)} m ruxsat etilgan maydondan (${maxW.toFixed(1)}×${maxL.toFixed(1)} m) katta.`,
         planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
           `Chizma (${f} qavat): yer ${w}×${l} m, uy oʻqlari ${hw}×${hl} m (maydon ${footprint} m², ${n} xona). Chegaradan: oldi ${sFront} m, orqasi ${sBack} m, chap ${sLeft} m, oʻng ${sRight} m.`,
         secHouseView: "🏡 Tayyor uy va xonalar koʻrinishi",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Tayyor uy • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
         secMaterials: "🧱 Materiallar narxi",
-        thMatName: "Material",
+        thMatName: "Material (marka, oʻlcham)",
         thMatQty: "Sarf",
         thMatSum: "Summa",
         matNames: {
-          brick: "Qizil gʻisht",
-          gasblock: "Gazoblok D500",
+          brick: "Terish gʻishti",
+          gasblock: "Gazoblok",
           cinderblock: "Shlakoblok / qumblok",
           found_strip: "Lentali poydevor (sement)",
           found_slab: "Monolit plita (sement)",
@@ -1591,7 +1913,7 @@
         thLaborSum: "Summa",
         laborNames: {
           found: "Poydevor ishlari",
-          wall: "Devor terish ishlari",
+          wall: "Tashqi devor va peregorodka terish",
           roof: "Tom yopish ishlari",
           finish: "Pardozlash ishlari"
         },
@@ -1600,6 +1922,7 @@
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} m (${area} m², ${f} qavat), yer ${w}×${l} m`,
         lblTotalRooms: "Jami xonalar:",
         roomsCountUnit: (n) => `${n} xona`,
+        lblWallVolBanner: "Devor terish (hajm / yuza):",
         lblMaterialsSub: "🧱 Materiallar:",
         lblLaborSub: "👷 Brigada ishlari:",
         secBilling: "⭐ Tarif rejasi va toʻlov usuli",
@@ -1629,7 +1952,7 @@
           { name: "Yotoqxona", desc: "Qulay yotoq xonasi" },
           { name: "Bolalar xonasi", desc: "Yorugʻ bolalar xonasi" },
           { name: "Oshxona", desc: "Ovqat tayyorlash va ovqatlanish zonasi" },
-          { name: "Yoʻlak / Koridor", desc: "Prorab rejasiga koʻra oʻtish qismi" }
+          { name: "Yoʻlak / Koridor", desc: "Oʻtish qismi / peregorodka" }
         ],
         customRoomDesc: "Buyurtmachi soʻroviga koʻra xona",
         exportPlot: (w, l, hw, hl, area, f) => `Yer: ${w}×${l} m, uy: ${hw}×${hl} m (${area} m², ${f} qavat)`,
@@ -1643,24 +1966,44 @@
         badgeDefault: "🏗️ BUILD YOUR HOME • ARCHITECTURAL PLAN & ESTIMATE",
         heroTitleDefault: "House, rooms, and materials tailored to you",
         heroTitleOwner: (name) => `House Estimate — ${name}`,
-        heroSubDefault: "Change plot size, floor count, room count, and materials — blueprint and estimate update instantly",
-        heroSubOwner: (phone) => `Phone: ${phone}. Change plot size, floors, rooms, and materials — estimate updates instantly`,
-        manualSummary: "⚙️ Manual prices & foreman parameters",
-        manualHint: "Enter unit price — each field shows quantity and subtotal for that line below.",
-        mBrick: "Brick (1 pc)",
-        mCement: "Cement (1 bag)",
-        mRebar: "Rebar (1 kg)",
-        mSand: "Sand & gravel (1 m³)",
-        mRoof: "Metal tile (1 m²)",
-        mFinish: "Finishing «Standard» (1 m²)",
+        heroSubDefault: "Change plot size, floors, wall thickness, and materials — blueprint and estimate update instantly",
+        heroSubOwner: (phone) => `Phone: ${phone}. Change plot size, floors, walls, and materials — estimate updates instantly`,
+        manualSummary: "⚙️ Material prices, grades, sizes & foreman walls",
+        manualHint: "Foreman sets grade, unit size, unit price, and consumption per 1 m³ of masonry for each building material.",
+        mBrick: "🧱 Masonry unit (brick / block, 1 pc)",
+        mBrickGrade: "Grade / strength",
+        mBrickSize: "Size (L×W×H, mm)",
+        mBrickNorm: "Consumption (pcs per 1 m³)",
+        mBrickPrice: "Price per 1 pc",
+        mCement: "🪨 Cement (1 bag)",
+        mCementGrade: "Cement grade",
+        mCementSize: "Bag weight / size",
+        mCementPrice: "Price per 1 bag",
+        mRebar: "🔩 Rebar (1 kg)",
+        mRebarGrade: "Steel grade",
+        mRebarSize: "Diameter / length",
+        mRebarPrice: "Price per 1 kg",
+        mSand: "⛰️ Sand & gravel (1 m³)",
+        mSandGrade: "Grade / type",
+        mSandSize: "Fraction / size",
+        mSandPrice: "Price per 1 m³",
+        mRoof: "🏠 Roofing material (1 m²)",
+        mRoofGrade: "Grade / profile",
+        mRoofSize: "Thickness / sheet size",
+        mRoofPrice: "Price per 1 m²",
+        mFinish: "🎨 Finishing (1 m²)",
+        mFinishGrade: "Grade / mix",
+        mFinishSize: "Layer / pack",
+        mFinishPrice: "Price per 1 m²",
         manualLaborSubhead: "👷 Crew labor (per 1 m²)",
         mLaborFound: "Foundation (1 m²)",
-        mLaborWall: "Walls (1 m²)",
+        mLaborWall: "Wall masonry (1 m²)",
         mLaborRoof: "Roofing (1 m²)",
         mLaborFinish: "Finishing (1 m²)",
-        manualDimSubhead: "📐 House & boundary setback parameters",
+        manualDimSubhead: "📐 Floor height, default walls & boundary setbacks",
         lblFloorHeight: "Floor height (m)",
-        lblWallThickness: "Wall thickness (m)",
+        lblWallThickness: "Default outer wall (m)",
+        lblPartitionThickness: "Default partition wall (m)",
         lblSetbackFront: "Front setback (m)",
         lblSetbackBack: "Rear setback (m)",
         lblSetbackLeft: "Left setback (m)",
@@ -1680,8 +2023,8 @@
         finishMat: "Finishing",
         cur: "Currency",
         walls: {
-          brick: "Red brick",
-          gasblock: "Aerated block D500",
+          brick: "Masonry brick",
+          gasblock: "Aerated block",
           cinderblock: "Concrete / cinder block"
         },
         roofs: {
@@ -1692,19 +2035,33 @@
         founds: { strip: "Strip foundation", slab: "Concrete slab" },
         finishes: { standard: "Standard", comfort: "Comfort" },
         secCustomMat: "➕ Add custom building materials",
-        customMatHint: "Enter material name, quantity, and unit price — it will immediately appear in the estimate.",
+        customMatHint: "Enter material name, grade, size, quantity, and unit price — it will immediately appear in the estimate.",
         lblCustomMatName: "Material name",
-        customMatPlaceholder: "E.g.: Insulation, Drywall, Metal stud",
+        customMatPlaceholder: "E.g.: Facing brick, Insulation, Drywall",
+        lblCustomMatGrade: "Grade / type",
+        lblCustomMatSize: "Size / pack",
         lblCustomMatQty: "Quantity",
         lblCustomMatUnit: "Unit",
         lblCustomMatPrice: "Unit price",
         btnAddCustomMat: "+ Add material",
         missingCustomMatAlert: "Enter material name, quantity (>0), and price!",
         customMatLineSub: (qty, unit, price, cur) => `${qty} ${unit} × ${fmtNum(price)} ${cur}`,
-        secRooms: "🛋️ Rooms: size (m), direction ↑↓←→ & count",
-        roomsHint: "Set <b>length × width (m)</b>, move rooms on the plan with <b>↑ ↓ ← →</b> (up, down, left, right), and change count with <b>+ / −</b>.",
+        secRooms: "🛋️ Rooms: size (m), wall thickness (m) & layout",
+        roomsHint: "Foreman sets <b>length × width (m)</b> and <b>wall thickness (m)</b> per room (outer wall 0.38–0.51 m, partition 0.12 m, etc.).",
+        wallTypeLabel: "🧱 Wall:",
+        wallTypes: {
+          outer_38: "Outer wall (0.38 m)",
+          outer_51: "Thick outer (0.51 m)",
+          inner_25: "Inner load-bearing (0.25 m)",
+          part_12: "Partition (0.12 m)",
+          custom: "Custom thickness (m)"
+        },
+        wallShortTag: (type, thick) => {
+          const isPart = type === "part_12" || thick <= 0.18;
+          return isPart ? `part. ${thick.toFixed(2)}m` : `wall ${thick.toFixed(2)}m`;
+        },
         foremanPadTitle: "🧭 Foreman pad: move room on plan",
-        newRoomPlaceholder: "Room name (e.g.: Dressing room, Study)",
+        newRoomPlaceholder: "Room name (e.g.: Dressing room, Boiler room)",
         btnAddRoom: "+ Add",
         secPlan: "📐 Architectural floor & plot blueprint",
         btnCopyPlan: "🖼️ Copy blueprint",
@@ -1718,7 +2075,8 @@
         planCopiedAlert: "🖼️ Blueprint image copied to clipboard",
         planDownloadedAlert: "⬇️ Blueprint downloaded to your device",
         planExportError: "Could not copy image directly. Downloaded PNG file instead.",
-        legWall: "Structural wall",
+        legWall: "Outer / load-bearing",
+        legPart: "Partition wall",
         legWin: "Window (1.5×1.4 m)",
         legDoor: "Door (0.9×2.1 m)",
         legSetback: "Boundary setbacks",
@@ -1732,19 +2090,19 @@
         setbackBack: (m) => `REAR: ${m} m`,
         setbackSide: (m) => `${m} m`,
         fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Foreman notice: room-assembled house ${hw.toFixed(1)}×${hl.toFixed(1)} m exceeds allowable buildable zone (${maxW.toFixed(1)}×${maxL.toFixed(1)} m with setbacks).`,
+          `⚠️ Foreman notice: room & wall assembly ${hw.toFixed(1)}×${hl.toFixed(1)} m exceeds allowable buildable zone (${maxW.toFixed(1)}×${maxL.toFixed(1)} m with setbacks).`,
         planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
           `Blueprint (${f} fl.): plot ${w}×${l} m, house axes ${hw}×${hl} m (footprint ${footprint} m², ${n} rooms). Setbacks: front ${sFront} m, rear ${sBack} m, left ${sLeft} m, right ${sRight} m.`,
         secHouseView: "🏡 Finished house & rooms preview",
         housePhotoOverlay: (wall, roof, hw, hl, fl) =>
           `Finished house • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
         secMaterials: "🧱 Materials cost",
-        thMatName: "Material",
+        thMatName: "Material (grade, size)",
         thMatQty: "Quantity",
         thMatSum: "Amount",
         matNames: {
-          brick: "Red brick",
-          gasblock: "Aerated block D500",
+          brick: "Masonry brick",
+          gasblock: "Aerated block",
           cinderblock: "Concrete / cinder block",
           found_strip: "Strip foundation (cement)",
           found_slab: "Concrete slab (cement)",
@@ -1763,7 +2121,7 @@
         thLaborSum: "Amount",
         laborNames: {
           found: "Foundation works",
-          wall: "Wall masonry",
+          wall: "Outer walls & partitions masonry",
           roof: "Roofing works",
           finish: "Finishing works"
         },
@@ -1772,6 +2130,7 @@
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} m (${area} m², ${f} fl.) on ${w}×${l} m`,
         lblTotalRooms: "Total rooms:",
         roomsCountUnit: (n) => `${n} rooms`,
+        lblWallVolBanner: "Wall masonry (volume / area):",
         lblMaterialsSub: "🧱 Materials:",
         lblLaborSub: "👷 Crew labor:",
         secBilling: "⭐ Subscription plan & payment method",
@@ -1801,7 +2160,7 @@
           { name: "Bedroom", desc: "Cozy bedroom" },
           { name: "Kids room", desc: "Bright children's room" },
           { name: "Kitchen", desc: "Cooking and dining area" },
-          { name: "Corridor", desc: "Hallway laid out per foreman" }
+          { name: "Corridor", desc: "Hallway / partition walls" }
         ],
         customRoomDesc: "Custom room per client request",
         exportPlot: (w, l, hw, hl, area, f) => `Plot: ${w}×${l} m, house: ${hw}×${hl} m (${area} m², ${f} fl.)`,
@@ -1856,11 +2215,11 @@
     let nextCustomMatId = 1;
 
     let rooms = [
-      { id: 1, key: "living", count: 1, lengthM: 5.5, widthM: 4.0, color: "#2563eb", customName: "", customDesc: "" },
-      { id: 2, key: "bedroom", count: 1, lengthM: 4.5, widthM: 3.4, color: "#7c3aed", customName: "", customDesc: "" },
-      { id: 3, key: "kids", count: 1, lengthM: 4.0, widthM: 3.2, color: "#ec4899", customName: "", customDesc: "" },
-      { id: 4, key: "kitchen", count: 1, lengthM: 4.0, widthM: 3.0, color: "#ea580c", customName: "", customDesc: "" },
-      { id: 5, key: "hall", count: 1, lengthM: 4.5, widthM: 1.5, color: "#0891b2", customName: "", customDesc: "" }
+      { id: 1, key: "living", count: 1, lengthM: 5.5, widthM: 4.0, wallType: "outer_38", wallThickM: 0.38, color: "#2563eb", customName: "", customDesc: "" },
+      { id: 2, key: "bedroom", count: 1, lengthM: 4.5, widthM: 3.4, wallType: "outer_38", wallThickM: 0.38, color: "#7c3aed", customName: "", customDesc: "" },
+      { id: 3, key: "kids", count: 1, lengthM: 4.0, widthM: 3.2, wallType: "outer_38", wallThickM: 0.38, color: "#ec4899", customName: "", customDesc: "" },
+      { id: 4, key: "kitchen", count: 1, lengthM: 4.0, widthM: 3.0, wallType: "inner_25", wallThickM: 0.25, color: "#ea580c", customName: "", customDesc: "" },
+      { id: 5, key: "hall", count: 1, lengthM: 4.5, widthM: 1.5, wallType: "part_12", wallThickM: 0.12, color: "#0891b2", customName: "", customDesc: "" }
     ];
 
     let nextRoomId = 6;
@@ -1893,6 +2252,14 @@
       return map[r.key] || I18N[currentLang].customRoomDesc;
     }
 
+    function formatMatLabelWithSpec(baseName, specObj) {
+      if (!specObj) return baseName;
+      const parts = [];
+      if (specObj.grade && specObj.grade.trim()) parts.push(specObj.grade.trim());
+      if (specObj.size && specObj.size.trim()) parts.push(specObj.size.trim());
+      return parts.length ? `${baseName} (${parts.join(", ")})` : baseName;
+    }
+
     function buildRoomGrid(expandedRooms, floors) {
       const perFloorCount = floors === 2 ? Math.max(1, Math.ceil(expandedRooms.length / 2)) : expandedRooms.length;
       const activeList = expandedRooms.slice(0, perFloorCount);
@@ -1902,8 +2269,8 @@
       return { activeList, cols, rowsCount };
     }
 
-    function computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, wallThickness) {
-      const wt = Math.max(0.1, parseFloat(wallThickness) || 0.38);
+    function computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, defaultOuterThick) {
+      const outerWt = Math.max(0.1, parseFloat(defaultOuterThick) || 0.38);
       const { activeList, cols, rowsCount } = buildRoomGrid(expandedRooms, floors);
 
       let maxColW = 0;
@@ -1926,8 +2293,28 @@
         maxRowH += rowMaxW;
       }
 
-      const hw = Number(Math.max(3.0, maxColW + (cols + 1) * wt).toFixed(1));
-      const hl = Number(Math.max(3.0, maxRowH + (rowsCount + 1) * wt).toFixed(1));
+      let innerVertThickSum = 0;
+      for (let c = 0; c < cols - 1; c++) {
+        let colWallMax = BUILDER_PARAMS.partitionThickness;
+        for (let r = 0; r < rowsCount; r++) {
+          const rm = activeList[r * cols + c];
+          if (rm) colWallMax = Math.max(colWallMax, parseFloat(rm.wallThickM) || BUILDER_PARAMS.partitionThickness);
+        }
+        innerVertThickSum += colWallMax;
+      }
+
+      let innerHorizThickSum = 0;
+      for (let r = 0; r < rowsCount - 1; r++) {
+        let rowWallMax = BUILDER_PARAMS.partitionThickness;
+        for (let c = 0; c < cols; c++) {
+          const rm = activeList[r * cols + c];
+          if (rm) rowWallMax = Math.max(rowWallMax, parseFloat(rm.wallThickM) || BUILDER_PARAMS.partitionThickness);
+        }
+        innerHorizThickSum += rowWallMax;
+      }
+
+      const hw = Number(Math.max(3.0, maxColW + 2 * outerWt + innerVertThickSum).toFixed(1));
+      const hl = Number(Math.max(3.0, maxRowH + 2 * outerWt + innerHorizThickSum).toFixed(1));
 
       const maxBuildableW = Math.max(2.0, plotW - (BUILDER_PARAMS.setbackLeft + BUILDER_PARAMS.setbackRight));
       const maxBuildableL = Math.max(2.0, plotL - (BUILDER_PARAMS.setbackFront + BUILDER_PARAMS.setbackBack));
@@ -1947,8 +2334,7 @@
       const wallSel = document.getElementById("wallMat");
       const prevWall = wallSel.value || "brick";
       wallSel.innerHTML = Object.entries(t.walls).map(([k, lbl]) => {
-        const thick = k === "brick" ? BUILDER_PARAMS.wallThickness : (k === "gasblock" ? 0.30 : 0.25);
-        return `<option value="${k}">${lbl} (${thick.toFixed(2)} м)</option>`;
+        return `<option value="${k}">${lbl} (${MATERIAL_SPECS.masonry.grade}, ${MATERIAL_SPECS.masonry.size})</option>`;
       }).join("");
       wallSel.value = prevWall;
 
@@ -1966,6 +2352,13 @@
       const prevFinish = finishSel.value || "standard";
       finishSel.innerHTML = Object.entries(t.finishes).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
       finishSel.value = prevFinish;
+
+      const newWallSel = document.getElementById("newRoomWallType");
+      if (newWallSel) {
+        const prevNewWall = newWallSel.value || "outer_38";
+        newWallSel.innerHTML = Object.entries(t.wallTypes).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+        newWallSel.value = prevNewWall;
+      }
     }
 
     function applyStaticTranslations() {
@@ -1987,12 +2380,38 @@
 
       document.getElementById("manualSummaryText").textContent = t.manualSummary;
       document.getElementById("manualHintText").textContent = t.manualHint;
+
       document.getElementById("lblMBrick").textContent = t.mBrick;
+      document.getElementById("lblMBrickGrade").textContent = t.mBrickGrade;
+      document.getElementById("lblMBrickSize").textContent = t.mBrickSize;
+      document.getElementById("lblMBrickNorm").textContent = t.mBrickNorm;
+      document.getElementById("lblMBrickPrice").textContent = t.mBrickPrice;
+
       document.getElementById("lblMCement").textContent = t.mCement;
+      document.getElementById("lblMCementGrade").textContent = t.mCementGrade;
+      document.getElementById("lblMCementSize").textContent = t.mCementSize;
+      document.getElementById("lblMCementPrice").textContent = t.mCementPrice;
+
       document.getElementById("lblMRebar").textContent = t.mRebar;
+      document.getElementById("lblMRebarGrade").textContent = t.mRebarGrade;
+      document.getElementById("lblMRebarSize").textContent = t.mRebarSize;
+      document.getElementById("lblMRebarPrice").textContent = t.mRebarPrice;
+
       document.getElementById("lblMSand").textContent = t.mSand;
+      document.getElementById("lblMSandGrade").textContent = t.mSandGrade;
+      document.getElementById("lblMSandSize").textContent = t.mSandSize;
+      document.getElementById("lblMSandPrice").textContent = t.mSandPrice;
+
       document.getElementById("lblMRoof").textContent = t.mRoof;
+      document.getElementById("lblMRoofGrade").textContent = t.mRoofGrade;
+      document.getElementById("lblMRoofSize").textContent = t.mRoofSize;
+      document.getElementById("lblMRoofPrice").textContent = t.mRoofPrice;
+
       document.getElementById("lblMFinish").textContent = t.mFinish;
+      document.getElementById("lblMFinishGrade").textContent = t.mFinishGrade;
+      document.getElementById("lblMFinishSize").textContent = t.mFinishSize;
+      document.getElementById("lblMFinishPrice").textContent = t.mFinishPrice;
+
       document.getElementById("manualLaborSubhead").textContent = t.manualLaborSubhead;
       document.getElementById("lblMLaborFound").textContent = t.mLaborFound;
       document.getElementById("lblMLaborWall").textContent = t.mLaborWall;
@@ -2002,6 +2421,7 @@
       document.getElementById("manualDimSubhead").textContent = t.manualDimSubhead;
       document.getElementById("lblFloorHeight").textContent = t.lblFloorHeight;
       document.getElementById("lblWallThickness").textContent = t.lblWallThickness;
+      document.getElementById("lblPartitionThickness").textContent = t.lblPartitionThickness;
       document.getElementById("lblSetbackFront").textContent = t.lblSetbackFront;
       document.getElementById("lblSetbackBack").textContent = t.lblSetbackBack;
       document.getElementById("lblSetbackLeft").textContent = t.lblSetbackLeft;
@@ -2023,6 +2443,8 @@
       document.getElementById("customMatHint").textContent = t.customMatHint;
       document.getElementById("lblCustomMatName").textContent = t.lblCustomMatName;
       document.getElementById("customMatName").placeholder = t.customMatPlaceholder;
+      document.getElementById("lblCustomMatGrade").textContent = t.lblCustomMatGrade;
+      document.getElementById("lblCustomMatSize").textContent = t.lblCustomMatSize;
       document.getElementById("lblCustomMatQty").textContent = t.lblCustomMatQty;
       document.getElementById("lblCustomMatUnit").textContent = t.lblCustomMatUnit;
       document.getElementById("lblCustomMatPrice").textContent = t.lblCustomMatPrice;
@@ -2040,6 +2462,7 @@
       document.getElementById("dlSvgBtn").textContent = t.btnDlSvg;
       document.getElementById("sendPlanBotBtn").textContent = t.btnSendPlanBot;
       document.getElementById("legWall").textContent = t.legWall;
+      document.getElementById("legPart").textContent = t.legPart;
       document.getElementById("legWin").textContent = t.legWin;
       document.getElementById("legDoor").textContent = t.legDoor;
       document.getElementById("legSetback").textContent = t.legSetback;
@@ -2057,6 +2480,7 @@
 
       document.getElementById("lblHouseOnPlot").textContent = t.lblHouseOnPlot;
       document.getElementById("lblTotalRooms").textContent = t.lblTotalRooms;
+      document.getElementById("lblWallVolBanner").textContent = t.lblWallVolBanner;
       document.getElementById("lblMaterialsSub").textContent = t.lblMaterialsSub;
       document.getElementById("lblLaborSub").textContent = t.lblLaborSub;
 
@@ -2085,11 +2509,29 @@
     }
 
     function syncManualInputsFromRates() {
+      document.getElementById("mBrickGrade").value = MATERIAL_SPECS.masonry.grade;
+      document.getElementById("mBrickSize").value = MATERIAL_SPECS.masonry.size;
+      document.getElementById("mBrickNorm").value = MATERIAL_SPECS.masonry.unitsPerM3;
       document.getElementById("mBrickPrice").value = BASE_RATES.wall.brick.pricePerUnit;
+
+      document.getElementById("mCementGrade").value = MATERIAL_SPECS.cement.grade;
+      document.getElementById("mCementSize").value = MATERIAL_SPECS.cement.size;
       document.getElementById("mCementPrice").value = BASE_RATES.cementBagPrice;
+
+      document.getElementById("mRebarGrade").value = MATERIAL_SPECS.rebar.grade;
+      document.getElementById("mRebarSize").value = MATERIAL_SPECS.rebar.size;
       document.getElementById("mRebarPrice").value = BASE_RATES.rebarKgPrice;
+
+      document.getElementById("mSandGrade").value = MATERIAL_SPECS.sand.grade;
+      document.getElementById("mSandSize").value = MATERIAL_SPECS.sand.size;
       document.getElementById("mSandPrice").value = BASE_RATES.sandM3Price;
+
+      document.getElementById("mRoofGrade").value = MATERIAL_SPECS.roof.grade;
+      document.getElementById("mRoofSize").value = MATERIAL_SPECS.roof.size;
       document.getElementById("mRoofPrice").value = BASE_RATES.roof.metal_tile.pricePerM2;
+
+      document.getElementById("mFinishGrade").value = MATERIAL_SPECS.finish.grade;
+      document.getElementById("mFinishSize").value = MATERIAL_SPECS.finish.size;
       document.getElementById("mFinishPrice").value = BASE_RATES.finish.standard.pricePerM2;
 
       document.getElementById("mLaborFoundPrice").value = LABOR_RATES.foundPerM2.strip;
@@ -2099,6 +2541,7 @@
 
       document.getElementById("floorHeightInput").value = BUILDER_PARAMS.floorHeight;
       document.getElementById("wallThicknessInput").value = BUILDER_PARAMS.wallThickness;
+      document.getElementById("partitionThicknessInput").value = BUILDER_PARAMS.partitionThickness;
       document.getElementById("setbackFrontInput").value = BUILDER_PARAMS.setbackFront;
       document.getElementById("setbackBackInput").value = BUILDER_PARAMS.setbackBack;
       document.getElementById("setbackLeftInput").value = BUILDER_PARAMS.setbackLeft;
@@ -2110,7 +2553,45 @@
       return (!Number.isNaN(val) && val >= 0) ? val : 0;
     }
 
+    function onWallMatChange() {
+      const wallKey = document.getElementById("wallMat").value;
+      const preset = WALL_PRESETS_BY_MAT[wallKey];
+      if (preset) {
+        MATERIAL_SPECS.masonry.grade = preset.grade;
+        MATERIAL_SPECS.masonry.size = preset.size;
+        MATERIAL_SPECS.masonry.unitsPerM3 = preset.unitsPerM3;
+        document.getElementById("mBrickGrade").value = preset.grade;
+        document.getElementById("mBrickSize").value = preset.size;
+        document.getElementById("mBrickNorm").value = preset.unitsPerM3;
+      }
+      rebuildSelectOptions();
+      document.getElementById("wallMat").value = wallKey;
+      updateAll();
+    }
+
     function applyManualPrices() {
+      MATERIAL_SPECS.masonry.grade = document.getElementById("mBrickGrade").value.trim();
+      MATERIAL_SPECS.masonry.size = document.getElementById("mBrickSize").value.trim();
+      const normVal = parseFloat(document.getElementById("mBrickNorm").value);
+      if (!Number.isNaN(normVal) && normVal > 0) {
+        MATERIAL_SPECS.masonry.unitsPerM3 = normVal;
+      }
+
+      MATERIAL_SPECS.cement.grade = document.getElementById("mCementGrade").value.trim();
+      MATERIAL_SPECS.cement.size = document.getElementById("mCementSize").value.trim();
+
+      MATERIAL_SPECS.rebar.grade = document.getElementById("mRebarGrade").value.trim();
+      MATERIAL_SPECS.rebar.size = document.getElementById("mRebarSize").value.trim();
+
+      MATERIAL_SPECS.sand.grade = document.getElementById("mSandGrade").value.trim();
+      MATERIAL_SPECS.sand.size = document.getElementById("mSandSize").value.trim();
+
+      MATERIAL_SPECS.roof.grade = document.getElementById("mRoofGrade").value.trim();
+      MATERIAL_SPECS.roof.size = document.getElementById("mRoofSize").value.trim();
+
+      MATERIAL_SPECS.finish.grade = document.getElementById("mFinishGrade").value.trim();
+      MATERIAL_SPECS.finish.size = document.getElementById("mFinishSize").value.trim();
+
       const brick = readPriceInput("mBrickPrice");
       const cement = readPriceInput("mCementPrice");
       const rebar = readPriceInput("mRebarPrice");
@@ -2146,25 +2627,40 @@
       LABOR_RATES.finishPerM2.standard = laborFinish;
       LABOR_RATES.finishPerM2.comfort = laborFinish;
 
+      const curWallKey = document.getElementById("wallMat").value;
+      rebuildSelectOptions();
+      document.getElementById("wallMat").value = curWallKey;
+
       updateAll();
     }
 
     function applyBuilderParams() {
       const fh = parseFloat(document.getElementById("floorHeightInput").value);
       const wt = parseFloat(document.getElementById("wallThicknessInput").value);
+      const pt = parseFloat(document.getElementById("partitionThicknessInput").value);
       const sf = parseFloat(document.getElementById("setbackFrontInput").value);
       const sb = parseFloat(document.getElementById("setbackBackInput").value);
       const sl = parseFloat(document.getElementById("setbackLeftInput").value);
       const sr = parseFloat(document.getElementById("setbackRightInput").value);
 
       if (!Number.isNaN(fh) && fh >= 2.0 && fh <= 6.0) BUILDER_PARAMS.floorHeight = fh;
-      if (!Number.isNaN(wt) && wt >= 0.1 && wt <= 1.0) BUILDER_PARAMS.wallThickness = wt;
+      if (!Number.isNaN(wt) && wt >= 0.1 && wt <= 1.0) {
+        BUILDER_PARAMS.wallThickness = wt;
+        rooms.forEach(r => {
+          if (r.wallType === "outer_38") r.wallThickM = wt;
+        });
+      }
+      if (!Number.isNaN(pt) && pt >= 0.08 && pt <= 0.5) {
+        BUILDER_PARAMS.partitionThickness = pt;
+        rooms.forEach(r => {
+          if (r.wallType === "part_12") r.wallThickM = pt;
+        });
+      }
       if (!Number.isNaN(sf) && sf >= 0 && sf <= 50) BUILDER_PARAMS.setbackFront = sf;
       if (!Number.isNaN(sb) && sb >= 0 && sb <= 50) BUILDER_PARAMS.setbackBack = sb;
       if (!Number.isNaN(sl) && sl >= 0 && sl <= 50) BUILDER_PARAMS.setbackLeft = sl;
       if (!Number.isNaN(sr) && sr >= 0 && sr <= 50) BUILDER_PARAMS.setbackRight = sr;
 
-      rebuildSelectOptions();
       updateAll();
     }
 
@@ -2181,6 +2677,13 @@
       BASE_RATES.finish.standard.pricePerM2 = 0;
       BASE_RATES.finish.comfort.pricePerM2 = 0;
 
+      MATERIAL_SPECS.masonry = { grade: "М-150", size: "250×120×65 мм", unitsPerM3: 400 };
+      MATERIAL_SPECS.cement = { grade: "М-400", size: "50 кг" };
+      MATERIAL_SPECS.rebar = { grade: "А500С", size: "Ø 12 мм" };
+      MATERIAL_SPECS.sand = { grade: "Мытый / М-800", size: "5–20 мм" };
+      MATERIAL_SPECS.roof = { grade: "Монтеррей", size: "0.50 мм" };
+      MATERIAL_SPECS.finish = { grade: "Стандарт", size: "слой 15 мм" };
+
       LABOR_RATES.foundPerM2 = { strip: 0, slab: 0 };
       LABOR_RATES.wallPerM2 = { brick: 0, gasblock: 0, cinderblock: 0 };
       LABOR_RATES.roofPerM2 = { metal_tile: 0, corrugated: 0, soft_roof: 0 };
@@ -2188,6 +2691,7 @@
 
       BUILDER_PARAMS.floorHeight = 2.9;
       BUILDER_PARAMS.wallThickness = 0.38;
+      BUILDER_PARAMS.partitionThickness = 0.12;
       BUILDER_PARAMS.setbackFront = 3.0;
       BUILDER_PARAMS.setbackBack = 2.0;
       BUILDER_PARAMS.setbackLeft = 1.5;
@@ -2222,11 +2726,15 @@
     function addCustomMaterial() {
       const t = I18N[currentLang];
       const nameInp = document.getElementById("customMatName");
+      const gradeInp = document.getElementById("customMatGrade");
+      const sizeInp = document.getElementById("customMatSize");
       const qtyInp = document.getElementById("customMatQty");
       const unitSel = document.getElementById("customMatUnit");
       const priceInp = document.getElementById("customMatPrice");
 
       const name = nameInp.value.trim();
+      const grade = gradeInp.value.trim();
+      const size = sizeInp.value.trim();
       const qty = parseFloat(qtyInp.value);
       const unit = unitSel.value || "шт";
       const price = parseFloat(priceInp.value);
@@ -2239,12 +2747,16 @@
       customMaterials.push({
         id: nextCustomMatId++,
         name,
+        grade,
+        size,
         qty,
         unit,
         price
       });
 
       nameInp.value = "";
+      gradeInp.value = "";
+      sizeInp.value = "";
       priceInp.value = "0";
       updateAll();
     }
@@ -2280,10 +2792,11 @@
       }
       box.innerHTML = customMaterials.map(m => {
         const total = m.qty * m.price;
+        const specTitle = formatMatLabelWithSpec(m.name, { grade: m.grade, size: m.size });
         return `
           <div class="custom-mat-item">
             <div class="custom-mat-meta">
-              <div class="custom-mat-name">${escapeXml(m.name)}</div>
+              <div class="custom-mat-name">${escapeXml(specTitle)}</div>
               <div class="custom-mat-sub">${escapeXml(t.customMatLineSub(formatQtyVal(m.qty), m.unit, m.price, cur))} = <strong>${fmtNum(total)} ${escapeXml(cur)}</strong></div>
             </div>
             <div class="qty-controls">
@@ -2388,6 +2901,41 @@
       }
     }
 
+    function changeRoomWallType(id, typeVal) {
+      const idx = rooms.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      rooms[idx].wallType = typeVal;
+      if (typeVal === "outer_38") rooms[idx].wallThickM = BUILDER_PARAMS.wallThickness;
+      else if (typeVal === "outer_51") rooms[idx].wallThickM = 0.51;
+      else if (typeVal === "inner_25") rooms[idx].wallThickM = 0.25;
+      else if (typeVal === "part_12") rooms[idx].wallThickM = BUILDER_PARAMS.partitionThickness;
+      updateAll();
+    }
+
+    function changeRoomWallThick(id, val) {
+      const idx = rooms.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const parsed = parseFloat(val);
+      if (!Number.isNaN(parsed) && parsed >= 0.05 && parsed <= 1.2) {
+        rooms[idx].wallThickM = Number(parsed.toFixed(2));
+        if (Math.abs(parsed - 0.38) < 0.005) rooms[idx].wallType = "outer_38";
+        else if (Math.abs(parsed - 0.51) < 0.005) rooms[idx].wallType = "outer_51";
+        else if (Math.abs(parsed - 0.25) < 0.005) rooms[idx].wallType = "inner_25";
+        else if (Math.abs(parsed - 0.12) < 0.005) rooms[idx].wallType = "part_12";
+        else rooms[idx].wallType = "custom";
+        updateAll();
+      }
+    }
+
+    function onNewRoomWallTypeChange() {
+      const typeVal = document.getElementById("newRoomWallType").value;
+      const thickInp = document.getElementById("newRoomWallThick");
+      if (typeVal === "outer_38") thickInp.value = BUILDER_PARAMS.wallThickness;
+      else if (typeVal === "outer_51") thickInp.value = 0.51;
+      else if (typeVal === "inner_25") thickInp.value = 0.25;
+      else if (typeVal === "part_12") thickInp.value = BUILDER_PARAMS.partitionThickness;
+    }
+
     function removeRoom(id) {
       if (rooms.length <= 1) return;
       rooms = rooms.filter(r => r.id !== id);
@@ -2401,6 +2949,9 @@
       const inp = document.getElementById("newRoomName");
       const lenInp = document.getElementById("newRoomLen");
       const widInp = document.getElementById("newRoomWid");
+      const wallTypeSel = document.getElementById("newRoomWallType");
+      const wallThickInp = document.getElementById("newRoomWallThick");
+
       const name = inp.value.trim();
       if (!name) return;
 
@@ -2408,6 +2959,10 @@
       const wVal = parseFloat(widInp.value);
       const lengthM = (!Number.isNaN(lVal) && lVal >= 0.5 && lVal <= 50) ? Number(lVal.toFixed(2)) : 4.0;
       const widthM = (!Number.isNaN(wVal) && wVal >= 0.5 && wVal <= 50) ? Number(wVal.toFixed(2)) : 3.5;
+
+      const wtVal = parseFloat(wallThickInp.value);
+      const wallThickM = (!Number.isNaN(wtVal) && wtVal >= 0.05 && wtVal <= 1.2) ? Number(wtVal.toFixed(2)) : BUILDER_PARAMS.wallThickness;
+      const wallType = wallTypeSel ? wallTypeSel.value : "outer_38";
 
       const color = COLOR_PALETTE[rooms.length % COLOR_PALETTE.length];
       const newId = nextRoomId++;
@@ -2417,6 +2972,8 @@
         count: 1,
         lengthM,
         widthM,
+        wallType,
+        wallThickM,
         color,
         customName: name,
         customDesc: I18N[currentLang].customRoomDesc
@@ -2427,6 +2984,7 @@
     }
 
     function renderRoomList() {
+      const t = I18N[currentLang];
       const box = document.getElementById("roomList");
       const sel = document.getElementById("foremanRoomSelect");
 
@@ -2442,45 +3000,72 @@
       box.innerHTML = rooms.map((r) => {
         const displayName = getRoomDisplayName(r);
         const areaM2 = getRoomAreaM2(r);
+        const currentType = r.wallType || "outer_38";
+        const currentThick = typeof r.wallThickM === "number" ? r.wallThickM : BUILDER_PARAMS.wallThickness;
+
+        const wallOptsHtml = Object.entries(t.wallTypes).map(([k, lbl]) => {
+          return `<option value="${k}" ${k === currentType ? "selected" : ""}>${escapeXml(lbl)}</option>`;
+        }).join("");
+
         return `
           <div class="room-item">
-            <div class="room-name-wrap">
-              <span class="room-dot" style="background:${r.color};"></span>
-              <span class="room-title-text">${escapeXml(displayName)}</span>
+            <div class="room-top-row">
+              <div class="room-name-wrap">
+                <span class="room-dot" style="background:${r.color};"></span>
+                <span class="room-title-text">${escapeXml(displayName)}</span>
+              </div>
+              <div class="room-dims-wrap">
+                <input
+                  type="number"
+                  class="room-dim-input"
+                  min="0.5"
+                  max="50"
+                  step="0.1"
+                  value="${r.lengthM}"
+                  title="Длина, м"
+                  oninput="changeRoomDim(${r.id}, 'lengthM', this.value)"
+                />
+                <span class="room-dim-sep">×</span>
+                <input
+                  type="number"
+                  class="room-dim-input"
+                  min="0.5"
+                  max="50"
+                  step="0.1"
+                  value="${r.widthM}"
+                  title="Ширина, м"
+                  oninput="changeRoomDim(${r.id}, 'widthM', this.value)"
+                />
+                <span class="room-area-badge">${areaM2} м²</span>
+              </div>
+              <div class="qty-controls">
+                <button type="button" class="dir-btn" title="Вверх" onclick="moveRoomDirection(${r.id}, 'up')">↑</button>
+                <button type="button" class="dir-btn" title="Вниз" onclick="moveRoomDirection(${r.id}, 'down')">↓</button>
+                <button type="button" class="dir-btn" title="Налево" onclick="moveRoomDirection(${r.id}, 'left')">←</button>
+                <button type="button" class="dir-btn" title="Направо" onclick="moveRoomDirection(${r.id}, 'right')">→</button>
+                <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
+                <span class="qty-val">${r.count}</span>
+                <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, 1)">+</button>
+                ${rooms.length > 1 ? `<button type="button" class="del-btn" onclick="removeRoom(${r.id})">×</button>` : ""}
+              </div>
             </div>
-            <div class="room-dims-wrap">
+
+            <div class="room-wall-row">
+              <span class="room-wall-label">${escapeXml(t.wallTypeLabel)}</span>
+              <select class="room-wall-select" onchange="changeRoomWallType(${r.id}, this.value)">
+                ${wallOptsHtml}
+              </select>
               <input
                 type="number"
-                class="room-dim-input"
-                min="0.5"
-                max="50"
-                step="0.1"
-                value="${r.lengthM}"
-                title="Длина, м"
-                oninput="changeRoomDim(${r.id}, 'lengthM', this.value)"
+                class="room-wall-thick-input"
+                min="0.05"
+                max="1.2"
+                step="0.01"
+                value="${currentThick}"
+                title="Толщина стены, м"
+                oninput="changeRoomWallThick(${r.id}, this.value)"
               />
-              <span class="room-dim-sep">×</span>
-              <input
-                type="number"
-                class="room-dim-input"
-                min="0.5"
-                max="50"
-                step="0.1"
-                value="${r.widthM}"
-                title="Ширина, м"
-                oninput="changeRoomDim(${r.id}, 'widthM', this.value)"
-              />
-              <span class="room-area-badge">${areaM2} м²</span>
-            </div>
-            <div class="qty-controls">
-              <button type="button" class="dir-btn" title="Вверх" onclick="moveRoomDirection(${r.id}, 'up')">↑</button>
-              <button type="button" class="dir-btn" title="Вниз" onclick="moveRoomDirection(${r.id}, 'down')">↓</button>
-              <button type="button" class="dir-btn" title="Налево" onclick="moveRoomDirection(${r.id}, 'left')">←</button>
-              <button type="button" class="dir-btn" title="Направо" onclick="moveRoomDirection(${r.id}, 'right')">→</button>
-              <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, -1)">−</button>
-              <span class="qty-val">${r.count}</span>
-              <button type="button" class="qty-btn" onclick="changeRoomCount(${r.id}, 1)">+</button>
-              ${rooms.length > 1 ? `<button type="button" class="del-btn" onclick="removeRoom(${r.id})">×</button>` : ""}
+              <span class="room-dim-sep">м</span>
             </div>
           </div>
         `;
@@ -2523,6 +3108,8 @@
         const desc = getRoomDisplayDesc(r);
         const areaPerOne = getRoomAreaM2(r);
         const corridor = isCorridorRoom(r);
+        const wallType = r.wallType || "outer_38";
+        const wallThickM = typeof r.wallThickM === "number" ? r.wallThickM : BUILDER_PARAMS.wallThickness;
         totalRoomsQty += r.count;
         for (let i = 1; i <= r.count; i++) {
           const label = r.count > 1 ? `${baseName} ${i}` : baseName;
@@ -2536,6 +3123,8 @@
             area: areaPerOne,
             lengthM: r.lengthM,
             widthM: r.widthM,
+            wallType,
+            wallThickM,
             desc
           });
         }
@@ -2565,23 +3154,34 @@
 
       const perimeter = 2 * (hw + hl);
       const totalWallHeight = floors * BUILDER_PARAMS.floorHeight;
-      const wallAreaNet = Math.max(
-        24,
-        Math.round(perimeter * totalWallHeight * 0.82 + totalRoomsQty * (BUILDER_PARAMS.floorHeight * 3.1) * (floors === 2 ? 1.15 : 1.0))
-      );
+
+      const outerWallAreaM2 = perimeter * totalWallHeight * 0.82;
+      const outerWallVolM3 = outerWallAreaM2 * BUILDER_PARAMS.wallThickness;
+
+      let innerPartitionsAreaM2 = 0;
+      let innerPartitionsVolM3 = 0;
+      expandedRooms.forEach(rm => {
+        const sharedLen = (rm.lengthM + rm.widthM) * 0.9;
+        const rmWallArea = sharedLen * BUILDER_PARAMS.floorHeight;
+        innerPartitionsAreaM2 += rmWallArea;
+        innerPartitionsVolM3 += rmWallArea * (parseFloat(rm.wallThickM) || BUILDER_PARAMS.partitionThickness);
+      });
+
+      const wallAreaNet = Math.max(24, Math.round(outerWallAreaM2 + innerPartitionsAreaM2));
+      const wallVolNetM3 = Number((outerWallVolM3 + innerPartitionsVolM3).toFixed(1));
 
       const roofM2 = Math.ceil(actualFootprint * 1.25);
 
-      const brickQty = Math.ceil(wallAreaNet * BASE_RATES.wall.brick.perM2Wall * 1.07);
-      const wallQty = Math.ceil(wallAreaNet * wallInfo.perM2Wall * 1.07);
+      const unitsPerM3 = Math.max(1, parseFloat(MATERIAL_SPECS.masonry.unitsPerM3) || 400);
+      const wallQty = Math.ceil(wallVolNetM3 * unitsPerM3 * 1.07);
+
       const cementBags = Math.ceil(
-        (actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallAreaNet * 0.025) * 7 * foundInfo.cementMult
+        (actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallVolNetM3 * 0.35) * 7 * foundInfo.cementMult
       );
       const rebarKg = Math.ceil(actualFootprint * 11.5 * (floors === 2 ? 1.2 : 1.0) * foundInfo.rebarMult);
-      const sandM3 = Math.ceil(actualFootprint * 0.28 + wallAreaNet * 0.03);
+      const sandM3 = Math.ceil(actualFootprint * 0.28 + wallVolNetM3 * 0.22);
       const finishM2 = Math.ceil(actualTotalArea * 2.4);
 
-      const sumBrickManual = brickQty * BASE_RATES.wall.brick.pricePerUnit * mult;
       const sumWallMat = wallQty * wallInfo.pricePerUnit * mult;
       const sumCementMat = cementBags * BASE_RATES.cementBagPrice * mult;
       const sumRebarMat = rebarKg * BASE_RATES.rebarKgPrice * mult;
@@ -2596,7 +3196,7 @@
       const sumRoofLaborManual = roofM2 * LABOR_RATES.roofPerM2.metal_tile * mult;
       const sumFinishLaborManual = finishM2 * LABOR_RATES.finishPerM2.standard * mult;
 
-      setLineTotalText("mBrickTotal", `${fmtNum(brickQty)} ${t.unitSht}`, sumBrickManual, cur, t);
+      setLineTotalText("mBrickTotal", `${fmtNum(wallQty)} ${t.unitSht} (${wallVolNetM3} ${t.unitM3})`, sumWallMat, cur, t);
       setLineTotalText("mCementTotal", `${fmtNum(cementBags)} ${t.unitBag}`, sumCementMat, cur, t);
       setLineTotalText("mRebarTotal", `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat, cur, t);
       setLineTotalText("mSandTotal", `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat, cur, t);
@@ -2604,21 +3204,22 @@
       setLineTotalText("mFinishTotal", `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishManual, cur, t);
 
       setLineTotalText("mLaborFoundTotal", `${fmtNum(actualFootprint)} ${t.unitM2}`, sumFoundManual, cur, t);
-      setLineTotalText("mLaborWallTotal", `${fmtNum(wallAreaNet)} ${t.unitM2}`, sumWallManual, cur, t);
+      setLineTotalText("mLaborWallTotal", `${fmtNum(wallAreaNet)} ${t.unitM2} (${wallVolNetM3} ${t.unitM3})`, sumWallManual, cur, t);
       setLineTotalText("mLaborRoofTotal", `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofLaborManual, cur, t);
       setLineTotalText("mLaborFinishTotal", `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishLaborManual, cur, t);
 
       const matRows = [
-        [t.matNames[wallKey], `${fmtNum(wallQty)} ${t.unitSht}`, sumWallMat],
-        [t.matNames[`found_${foundKey}`], `${fmtNum(cementBags)} ${t.unitBag}`, sumCementMat],
-        [t.matNames.rebar, `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat],
-        [t.matNames.sand, `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat],
-        [t.matNames[`roof_${roofKey}`], `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofMat],
-        [t.matNames[`finish_${finishKey}`], `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishMat]
+        [formatMatLabelWithSpec(t.matNames[wallKey], MATERIAL_SPECS.masonry), `${fmtNum(wallQty)} ${t.unitSht}`, sumWallMat],
+        [formatMatLabelWithSpec(t.matNames[`found_${foundKey}`], MATERIAL_SPECS.cement), `${fmtNum(cementBags)} ${t.unitBag}`, sumCementMat],
+        [formatMatLabelWithSpec(t.matNames.rebar, MATERIAL_SPECS.rebar), `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat],
+        [formatMatLabelWithSpec(t.matNames.sand, MATERIAL_SPECS.sand), `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat],
+        [formatMatLabelWithSpec(t.matNames[`roof_${roofKey}`], MATERIAL_SPECS.roof), `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofMat],
+        [formatMatLabelWithSpec(t.matNames[`finish_${finishKey}`], MATERIAL_SPECS.finish), `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishMat]
       ];
 
       customMaterials.forEach(cm => {
-        matRows.push([cm.name, `${formatQtyVal(cm.qty)} ${cm.unit}`, cm.qty * cm.price]);
+        const cmTitle = formatMatLabelWithSpec(cm.name, { grade: cm.grade, size: cm.size });
+        matRows.push([cmTitle, `${formatQtyVal(cm.qty)} ${cm.unit}`, cm.qty * cm.price]);
       });
 
       const materialsTotal = matRows.reduce((acc, item) => acc + item[2], 0);
@@ -2639,7 +3240,7 @@
 
       const laborRows = [
         [t.laborNames.found, `${fmtNum(actualFootprint)} ${t.unitM2}`, sumFoundWork],
-        [t.laborNames.wall, `${fmtNum(wallAreaNet)} ${t.unitM2}`, sumWallWork],
+        [t.laborNames.wall, `${fmtNum(wallAreaNet)} ${t.unitM2} / ${wallVolNetM3} ${t.unitM3}`, sumWallWork],
         [t.laborNames.roof, `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofWork],
         [t.laborNames.finish, `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishWork]
       ];
@@ -2675,13 +3276,14 @@
 
       document.getElementById("houseDimInfo").innerText = t.houseDimInfo(hw, hl, actualTotalArea, plotW, plotL, floors);
       document.getElementById("totalRoomsCount").innerText = t.roomsCountUnit(totalRoomsQty);
+      document.getElementById("wallVolInfo").innerText = `${wallVolNetM3} ${t.unitM3} / ${fmtNum(wallAreaNet)} ${t.unitM2}`;
       document.getElementById("materialsTotalRow").innerText = `${fmtNum(materialsTotal)} ${cur}`;
       document.getElementById("laborTotalRow").innerText = `${fmtNum(laborTotal)} ${cur}`;
       document.getElementById("grandTotal").innerText = `${fmtNum(grandTotal)} ${cur}`;
 
       drawPlanSvg(plotW, plotL, hw, hl, actualFootprint, floors, expandedRooms, t);
       updateHousePhotoView(hw, hl, floors, t.walls[wallKey], t.roofs[roofKey], t.floorShort(floors), wallInfo, roofInfo, t);
-      renderRoomsGallery(expandedRooms);
+      renderRoomsGallery(expandedRooms, t);
 
       const matText = matRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
       const laborText = laborRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
@@ -2692,7 +3294,7 @@
         laborTotal: Math.round(laborTotal),
         text:
           `${t.exportPlot(plotW, plotL, hw, hl, actualTotalArea, floors)}\n` +
-          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.ordinal ? x.ordinal + " " : ""}${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м²)`).join(", "))}\n\n` +
+          `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.ordinal ? x.ordinal + " " : ""}${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м², ${t.wallShortTag(x.wallType, x.wallThickM)})`).join(", "))}\n\n` +
           `${t.exportMatHeader}\n${matText}\n${t.subtotalMat}: ${fmtNum(materialsTotal)} ${cur}\n\n` +
           `${t.exportLaborHeader}\n${laborText}\n${t.subtotalLabor}: ${fmtNum(laborTotal)} ${cur}\n\n` +
           `${t.exportGrandTotal}: ${fmtNum(grandTotal)} ${cur}`
@@ -2844,13 +3446,17 @@
 
           if (rm) {
             const titleLine = rm.ordinal ? `${rm.ordinal} ${rm.title}` : rm.title;
-            const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²)`;
-            const nameFont = activeList.length > 6 ? 7.4 : 8.6;
-            const dimFont = activeList.length > 6 ? 6.1 : 6.9;
+            const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²) • ${rm.wallThickM.toFixed(2)}м`;
+            const nameFont = activeList.length > 6 ? 7.2 : 8.3;
+            const dimFont = activeList.length > 6 ? 5.8 : 6.5;
             const isSelected = rm.roomId === selectedForemanRoomId;
+            const isPartition = rm.wallType === "part_12" || rm.wallThickM <= 0.18;
+            const wallStrokeW = isSelected ? 2.2 : (isPartition ? 0.95 : Math.min(2.6, Math.max(1.3, rm.wallThickM * 4.5)));
+            const wallStrokeCol = isSelected ? "#1d4ed8" : (isPartition ? "#64748b" : "#1e293b");
+            const wallDash = isPartition && !isSelected ? 'stroke-dasharray="3,1.5"' : "";
 
             cells += `
-              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="${isSelected ? "0.26" : "0.15"}" stroke="${isSelected ? "#1d4ed8" : "#1e293b"}" stroke-width="${isSelected ? "2.0" : "1.35"}"/>
+              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="${isSelected ? "0.26" : "0.15"}" stroke="${wallStrokeCol}" stroke-width="${wallStrokeW.toFixed(2)}" ${wallDash}/>
               <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${nameFont}" font-weight="800" fill="#0f172a">${escapeXml(titleLine)}</text>
               <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${dimFont}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>
             `;
@@ -2895,6 +3501,7 @@
 
       const houseDimTopY = dy - 14;
       const houseDimLeftX = dx - 11;
+      const outerStroke = Math.min(4.6, Math.max(2.6, BUILDER_PARAMS.wallThickness * 8.5));
 
       const dimensionsSvg = `
         <line x1="${dx.toFixed(1)}" y1="${houseDimTopY.toFixed(1)}" x2="${(dx + dw).toFixed(1)}" y2="${houseDimTopY.toFixed(1)}" stroke="#0f172a" stroke-width="1"/>
@@ -2928,7 +3535,7 @@
         ${gridLines}
         ${setbacksSvg}
 
-        <rect x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${dw.toFixed(1)}" height="${dh.toFixed(1)}" fill="#ffffff" stroke="#0f172a" stroke-width="3.2"/>
+        <rect x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${dw.toFixed(1)}" height="${dh.toFixed(1)}" fill="#ffffff" stroke="#0f172a" stroke-width="${outerStroke.toFixed(1)}"/>
         ${cells}
         ${internalDoors}
         ${windowsSvg}
@@ -3103,12 +3710,12 @@
       }
     }
 
-    function renderRoomsGallery(expandedRooms) {
+    function renderRoomsGallery(expandedRooms, t) {
       const box = document.getElementById("roomsGallery");
       box.innerHTML = expandedRooms.map(rm => `
         <div class="room-card" style="background: linear-gradient(135deg, ${rm.color}, #1e293b);">
           <strong>${escapeXml(rm.ordinal ? `${rm.ordinal} • ${rm.title}` : rm.title)}</strong>
-          <div>${rm.lengthM} × ${rm.widthM} м • ≈ ${rm.area} m²</div>
+          <div>${rm.lengthM} × ${rm.widthM} м • ≈ ${rm.area} м² • ${escapeXml(t.wallShortTag(rm.wallType, rm.wallThickM))}</div>
           <div style="opacity:0.9; margin-top:3px;">${escapeXml(rm.desc)}</div>
         </div>
       `).join("");
