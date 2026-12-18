@@ -141,14 +141,34 @@
       gap: 7px;
     }
 
-    .mat-spec-grid input {
-      padding: 7px 9px;
+    .mat-spec-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mat-spec-grid input,
+    .mat-spec-grid-3 input {
+      padding: 7px 8px;
       font-size: 13px;
     }
 
-    .mat-spec-grid label {
+    .mat-spec-grid label,
+    .mat-spec-grid-3 label {
       margin: 2px 0 3px;
       font-size: 11px;
+    }
+
+    .auto-calc-badge {
+      margin-top: 7px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #1e40af;
+      line-height: 1.4;
     }
 
     .manual-line-total {
@@ -987,20 +1007,138 @@
     <p id="heroSubtitle">Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
   </div>
 
-  <!-- 2. РУЧНЫЕ ЦЕНЫ, МАРКА, РАЗМЕР МАТЕРИАЛОВ И ПАРАМЕТРЫ ПРОРАБА -->
+  <!-- 2. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ (В САМОМ НАЧАЛЕ) -->
+  <div class="card">
+    <div class="card-title" id="secPlan">📐 Архитектурный чертёж плана и участка</div>
+    <div class="visual-box">
+      <svg id="planSvg" viewBox="0 0 380 348" width="100%" height="auto"></svg>
+    </div>
+    <div class="plan-actions">
+      <button type="button" class="btn-plan-copy" id="copyPlanBtn" onclick="copyPlanImage()">🖼️ Копировать чертёж</button>
+      <button type="button" class="btn-plan-png" id="dlPngBtn" onclick="downloadPlanPng()">⬇️ Скачать PNG</button>
+      <button type="button" class="btn-plan-svg" id="dlSvgBtn" onclick="downloadPlanSvg()">📐 Скачать SVG</button>
+    </div>
+    <button type="button" class="btn-plan-bot" id="sendPlanBotBtn" onclick="sendPlanToBot()">📤 Отправить чертёж в бот</button>
+    <div class="blueprint-legend">
+      <span class="legend-item"><span class="legend-wall"></span><span id="legWall">Наружная / несущая</span></span>
+      <span class="legend-item"><span class="legend-part"></span><span id="legPart">Перегородка</span></span>
+      <span class="legend-item"><span class="legend-win"></span><span id="legWin">Окно (1.5×1.4 м)</span></span>
+      <span class="legend-item"><span class="legend-door"></span><span id="legDoor">Дверь (0.9×2.1 м)</span></span>
+      <span class="legend-item"><span class="legend-setback"></span><span id="legSetback">Отступы от границ</span></span>
+    </div>
+    <div class="fit-warning" id="fitWarningBox"></div>
+    <div class="visual-caption" id="planCaption"></div>
+  </div>
+
+  <!-- 3. КОМНАТЫ: РАЗМЕР, ТОЛЩИНА СТЕН, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО (В САМОМ НАЧАЛЕ) -->
+  <div class="card">
+    <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), толщина стен (м) и расположение</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
+      Для каждой комнаты прораб задаёт <b>длину × ширину (м)</b> и <b>толщину стен (м)</b> (наружная стена 0.38–0.51 м, перегородка 0.12 м и т.д.).
+    </div>
+
+    <div class="room-list" id="roomList"></div>
+
+    <div class="foreman-pad">
+      <div class="foreman-pad-top">
+        <span class="foreman-pad-title" id="foremanPadTitle">🧭 Пульт прораба: перемещение комнаты по плану</span>
+      </div>
+      <div class="foreman-pad-controls">
+        <select id="foremanRoomSelect"></select>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('up')" title="Вверх">↑ Вверх</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('down')" title="Вниз">↓ Вниз</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('left')" title="Налево">← Налево</button>
+        <button type="button" class="pad-btn" onclick="moveForemanSelected('right')" title="Направо">→ Направо</button>
+      </div>
+    </div>
+
+    <div class="add-room-box">
+      <input type="text" id="newRoomName" />
+      <div class="add-row">
+        <input type="number" id="newRoomLen" class="add-row-dim" min="1" max="30" step="0.1" value="4.0" title="Длина, м" />
+        <span class="room-dim-sep">×</span>
+        <input type="number" id="newRoomWid" class="add-row-dim" min="1" max="30" step="0.1" value="3.5" title="Ширина, м" />
+        <select id="newRoomWallType" class="add-row-wall" onchange="onNewRoomWallTypeChange()">
+          <option value="outer_38">Наружная (0.38 м)</option>
+          <option value="outer_51">Наружная утолщ. (0.51 м)</option>
+          <option value="inner_25">Внутр. несущая (0.25 м)</option>
+          <option value="part_12">Перегородка (0.12 м)</option>
+          <option value="custom">Своя толщина (м)</option>
+        </select>
+        <input type="number" id="newRoomWallThick" class="add-row-dim" min="0.08" max="1.0" step="0.01" value="0.38" title="Толщина стены, м" />
+        <button type="button" class="add-btn" id="btnAddRoom" onclick="addRoom()">+ Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. РАЗМЕР УЧАСТКА, ЭТАЖНОСТЬ И ВЫБОР МАТЕРИАЛОВ -->
+  <div class="card">
+    <div class="card-title" id="secPlotMat">📐 Размер участка, этажность и материалы</div>
+
+    <div class="grid-2">
+      <div>
+        <label id="lblPlotW">Ширина участка (м)</label>
+        <input type="number" id="plotW" value="10" min="4" max="200" step="0.5" oninput="updateAll()" />
+      </div>
+      <div>
+        <label id="lblPlotL">Длина участка (м)</label>
+        <input type="number" id="plotL" value="12" min="4" max="200" step="0.5" oninput="updateAll()" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label id="lblFloors">Этажность дома</label>
+        <select id="floorsSel" onchange="updateAll()"></select>
+      </div>
+      <div>
+        <label id="lblWallMat">Материал стен</label>
+        <select id="wallMat" onchange="onWallMatChange()"></select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label id="lblRoofMat">Материал крыши</label>
+        <select id="roofMat" onchange="updateAll()"></select>
+      </div>
+      <div>
+        <label id="lblFoundMat">Фундамент</label>
+        <select id="foundMat" onchange="updateAll()"></select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label id="lblFinishMat">Отделка</label>
+        <select id="finishMat" onchange="updateAll()"></select>
+      </div>
+      <div>
+        <label id="lblCur">Валюта</label>
+        <select id="currencySel" onchange="onCurrencyChange()">
+          <option value="₸" selected>₸</option>
+          <option value="₽">₽</option>
+          <option value="$">$</option>
+          <option value="сум">сум</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. РУЧНЫЕ ЦЕНЫ, АВТОРАСЧЁТ РАСХОДА КЛАДКИ ПО РАЗМЕРАМ И ОБЪЁМА БЕТОНА -->
   <details class="manual-box" id="manualPricesBox" open>
     <summary>
-      <span id="manualSummaryText">⚙️ Цена, марка, размер материалов и стены прораба</span>
+      <span id="manualSummaryText">⚙️ Цена, размеры кладки (авторасчёт/м²), бетон (м³) и стены</span>
       <span>▼</span>
     </summary>
     <p class="manual-hint" id="manualHintText">
-      Прораб сам указывает марку, размер/фасовку и цену каждого кладочного и строительного материала, а также расход (шт/м³ кладки).
+      Введите размеры кирпича/блока в миллиметрах — калькулятор сам вычислит расход на 1 м² и 1 м³ кладки. Для бетона укажите длину, ширину и высоту в метрах.
     </p>
 
-    <!-- Кладочный материал (кирпич / газоблок / пескоблок) -->
+    <!-- Кладочный материал с авторасчётом по Д×Ш×В и шву -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
-        <span id="lblMBrick">🧱 Кладочный материал (кирпич / блок, 1 шт)</span>
+        <span id="lblMBrick">🧱 Кладочный материал (авторасчёт шт/м² и шт/м³)</span>
       </div>
       <div class="mat-spec-grid">
         <div>
@@ -1008,19 +1146,71 @@
           <input type="text" id="mBrickGrade" placeholder="Напр.: М-150 / D500" value="М-150" oninput="applyManualPrices()" />
         </div>
         <div>
-          <label id="lblMBrickSize">Размер (Д×Ш×В, мм)</label>
-          <input type="text" id="mBrickSize" placeholder="Напр.: 250×120×65 мм" value="250×120×65 мм" oninput="applyManualPrices()" />
-        </div>
-        <div>
-          <label id="lblMBrickNorm">Расход (шт на 1 м³ кладки)</label>
-          <input type="number" id="mBrickNorm" min="1" max="2000" step="1" value="400" oninput="applyManualPrices()" />
-        </div>
-        <div>
           <label id="lblMBrickPrice">Цена за 1 шт</label>
           <input type="number" id="mBrickPrice" min="0" step="1" value="0" oninput="applyManualPrices()" />
         </div>
       </div>
+
+      <div class="mat-spec-grid-3" style="margin-top:4px;">
+        <div>
+          <label>Длина (мм)</label>
+          <input type="number" id="mBrickLenMm" min="10" max="2000" step="1" value="250" oninput="recalcBrickFromSize()" />
+        </div>
+        <div>
+          <label>Ширина (мм)</label>
+          <input type="number" id="mBrickWidMm" min="10" max="2000" step="1" value="120" oninput="recalcBrickFromSize()" />
+        </div>
+        <div>
+          <label>Высота (мм)</label>
+          <input type="number" id="mBrickHeiMm" min="10" max="2000" step="1" value="65" oninput="recalcBrickFromSize()" />
+        </div>
+      </div>
+
+      <div class="mat-spec-grid" style="margin-top:4px;">
+        <div>
+          <label>Шов раствора (мм)</label>
+          <input type="number" id="mBrickJointMm" min="0" max="30" step="1" value="10" oninput="recalcBrickFromSize()" />
+        </div>
+        <div>
+          <label id="lblMBrickNorm">Расход (шт/м³ кладки)</label>
+          <input type="number" id="mBrickNorm" min="1" max="5000" step="1" value="394" oninput="applyManualPrices()" />
+        </div>
+      </div>
+
+      <div class="auto-calc-badge" id="brickAutoCalcInfo"></div>
       <div class="manual-line-total" id="mBrickTotal"></div>
+    </div>
+
+    <!-- Калькулятор объёма бетона (Д × Ш × В) -->
+    <div class="mat-spec-card">
+      <div class="mat-spec-title">
+        <span>🪣 Бетон (авторасчёт объёма: Д × Ш × В = м³)</span>
+      </div>
+      <div class="mat-spec-grid-3">
+        <div>
+          <label>Длина (м)</label>
+          <input type="number" id="concLen" min="0" max="500" step="0.1" value="10" oninput="updateAll()" />
+        </div>
+        <div>
+          <label>Ширина (м)</label>
+          <input type="number" id="concWid" min="0" max="100" step="0.05" value="0.4" oninput="updateAll()" />
+        </div>
+        <div>
+          <label>Высота (м)</label>
+          <input type="number" id="concHei" min="0" max="20" step="0.05" value="0.8" oninput="updateAll()" />
+        </div>
+      </div>
+      <div class="mat-spec-grid" style="margin-top:4px;">
+        <div>
+          <label>Кол-во элементов (шт)</label>
+          <input type="number" id="concQty" min="1" max="500" step="1" value="1" oninput="updateAll()" />
+        </div>
+        <div>
+          <label>Цена за 1 м³</label>
+          <input type="number" id="concPrice" min="0" step="100" value="0" oninput="updateAll()" />
+        </div>
+      </div>
+      <div class="auto-calc-badge" id="concAutoCalcInfo"></div>
     </div>
 
     <!-- Цемент -->
@@ -1184,61 +1374,7 @@
     </div>
   </details>
 
-  <!-- 3. РАЗМЕР УЧАСТКА, ЭТАЖНОСТЬ И ВЫБОР МАТЕРИАЛОВ -->
-  <div class="card">
-    <div class="card-title" id="secPlotMat">📐 Размер участка, этажность и материалы</div>
-
-    <div class="grid-2">
-      <div>
-        <label id="lblPlotW">Ширина участка (м)</label>
-        <input type="number" id="plotW" value="10" min="4" max="200" step="0.5" oninput="updateAll()" />
-      </div>
-      <div>
-        <label id="lblPlotL">Длина участка (м)</label>
-        <input type="number" id="plotL" value="12" min="4" max="200" step="0.5" oninput="updateAll()" />
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label id="lblFloors">Этажность дома</label>
-        <select id="floorsSel" onchange="updateAll()"></select>
-      </div>
-      <div>
-        <label id="lblWallMat">Материал стен</label>
-        <select id="wallMat" onchange="onWallMatChange()"></select>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label id="lblRoofMat">Материал крыши</label>
-        <select id="roofMat" onchange="updateAll()"></select>
-      </div>
-      <div>
-        <label id="lblFoundMat">Фундамент</label>
-        <select id="foundMat" onchange="updateAll()"></select>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label id="lblFinishMat">Отделка</label>
-        <select id="finishMat" onchange="updateAll()"></select>
-      </div>
-      <div>
-        <label id="lblCur">Валюта</label>
-        <select id="currencySel" onchange="onCurrencyChange()">
-          <option value="₸" selected>₸</option>
-          <option value="₽">₽</option>
-          <option value="$">$</option>
-          <option value="сум">сум</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. ДОБАВЛЕНИЕ СВОИХ СТРОЙМАТЕРИАЛОВ -->
+  <!-- 6. ДОБАВЛЕНИЕ СВОИХ СТРОЙМАТЕРИАЛОВ -->
   <div class="card">
     <div class="card-title" id="secCustomMat">➕ Добавить свои стройматериалы</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="customMatHint">
@@ -1286,70 +1422,6 @@
     </div>
 
     <div class="room-list" id="customMatList"></div>
-  </div>
-
-  <!-- 5. КОМНАТЫ: РАЗМЕР, ТОЛЩИНА СТЕН, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО -->
-  <div class="card">
-    <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), толщина стен (м) и расположение</div>
-    <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
-      Для каждой комнаты прораб задаёт <b>длину × ширину (м)</b> и <b>толщину стен (м)</b> (наружная стена 0.38–0.51 м, перегородка 0.12 м и т.д.).
-    </div>
-
-    <div class="room-list" id="roomList"></div>
-
-    <div class="foreman-pad">
-      <div class="foreman-pad-top">
-        <span class="foreman-pad-title" id="foremanPadTitle">🧭 Пульт прораба: перемещение комнаты по плану</span>
-      </div>
-      <div class="foreman-pad-controls">
-        <select id="foremanRoomSelect"></select>
-        <button type="button" class="pad-btn" onclick="moveForemanSelected('up')" title="Вверх">↑ Вверх</button>
-        <button type="button" class="pad-btn" onclick="moveForemanSelected('down')" title="Вниз">↓ Вниз</button>
-        <button type="button" class="pad-btn" onclick="moveForemanSelected('left')" title="Налево">← Налево</button>
-        <button type="button" class="pad-btn" onclick="moveForemanSelected('right')" title="Направо">→ Направо</button>
-      </div>
-    </div>
-
-    <div class="add-room-box">
-      <input type="text" id="newRoomName" />
-      <div class="add-row">
-        <input type="number" id="newRoomLen" class="add-row-dim" min="1" max="30" step="0.1" value="4.0" title="Длина, м" />
-        <span class="room-dim-sep">×</span>
-        <input type="number" id="newRoomWid" class="add-row-dim" min="1" max="30" step="0.1" value="3.5" title="Ширина, м" />
-        <select id="newRoomWallType" class="add-row-wall" onchange="onNewRoomWallTypeChange()">
-          <option value="outer_38">Наружная (0.38 м)</option>
-          <option value="outer_51">Наружная утолщ. (0.51 м)</option>
-          <option value="inner_25">Внутр. несущая (0.25 м)</option>
-          <option value="part_12">Перегородка (0.12 м)</option>
-          <option value="custom">Своя толщина (м)</option>
-        </select>
-        <input type="number" id="newRoomWallThick" class="add-row-dim" min="0.08" max="1.0" step="0.01" value="0.38" title="Толщина стены, м" />
-        <button type="button" class="add-btn" id="btnAddRoom" onclick="addRoom()">+ Добавить</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ -->
-  <div class="card">
-    <div class="card-title" id="secPlan">📐 Архитектурный чертёж плана и участка</div>
-    <div class="visual-box">
-      <svg id="planSvg" viewBox="0 0 380 348" width="100%" height="auto"></svg>
-    </div>
-    <div class="plan-actions">
-      <button type="button" class="btn-plan-copy" id="copyPlanBtn" onclick="copyPlanImage()">🖼️ Копировать чертёж</button>
-      <button type="button" class="btn-plan-png" id="dlPngBtn" onclick="downloadPlanPng()">⬇️ Скачать PNG</button>
-      <button type="button" class="btn-plan-svg" id="dlSvgBtn" onclick="downloadPlanSvg()">📐 Скачать SVG</button>
-    </div>
-    <button type="button" class="btn-plan-bot" id="sendPlanBotBtn" onclick="sendPlanToBot()">📤 Отправить чертёж в бот</button>
-    <div class="blueprint-legend">
-      <span class="legend-item"><span class="legend-wall"></span><span id="legWall">Наружная / несущая</span></span>
-      <span class="legend-item"><span class="legend-part"></span><span id="legPart">Перегородка</span></span>
-      <span class="legend-item"><span class="legend-win"></span><span id="legWin">Окно (1.5×1.4 м)</span></span>
-      <span class="legend-item"><span class="legend-door"></span><span id="legDoor">Дверь (0.9×2.1 м)</span></span>
-      <span class="legend-item"><span class="legend-setback"></span><span id="legSetback">Отступы от границ</span></span>
-    </div>
-    <div class="fit-warning" id="fitWarningBox"></div>
-    <div class="visual-caption" id="planCaption"></div>
   </div>
 
   <!-- 7. ВИД ГОТОВОГО ДОМА И КОМНАТ -->
@@ -1410,6 +1482,10 @@
     <div class="summary-row">
       <span id="lblWallVolBanner">Кладка стен (объём / площадь):</span>
       <strong id="wallVolInfo">0 м³ / 0 м²</strong>
+    </div>
+    <div class="summary-row">
+      <span>Объём бетона (Д×Ш×В):</span>
+      <strong id="concVolBanner">0 м³</strong>
     </div>
     <hr class="summary-divider" />
     <div class="summary-row">
@@ -1485,7 +1561,11 @@
       masonry: {
         grade: "М-150",
         size: "250×120×65 мм",
-        unitsPerM3: 400
+        lenMm: 250,
+        widMm: 120,
+        heiMm: 65,
+        jointMm: 10,
+        unitsPerM3: 394
       },
       cement: {
         grade: "М-400",
@@ -1510,9 +1590,9 @@
     };
 
     const WALL_PRESETS_BY_MAT = {
-      brick: { grade: "М-150", size: "250×120×65 мм", unitsPerM3: 400, defaultThick: 0.38 },
-      gasblock: { grade: "D500 B2.5", size: "600×300×200 мм", unitsPerM3: 28, defaultThick: 0.30 },
-      cinderblock: { grade: "М-75", size: "390×190×188 мм", unitsPerM3: 72, defaultThick: 0.25 }
+      brick: { grade: "М-150", lenMm: 250, widMm: 120, heiMm: 65, jointMm: 10, defaultThick: 0.38 },
+      gasblock: { grade: "D500 B2.5", lenMm: 600, widMm: 300, heiMm: 200, jointMm: 3, defaultThick: 0.30 },
+      cinderblock: { grade: "М-75", lenMm: 390, widMm: 190, heiMm: 188, jointMm: 10, defaultThick: 0.25 }
     };
 
     const BILLING_PLANS = [
@@ -1552,11 +1632,10 @@
         heroTitleOwner: (name) => `Расчёт дома — ${name}`,
         heroSubDefault: "Меняйте размер участка, этажность, толщину стен и стройматериалы — чертёж и смета пересчитаются сразу",
         heroSubOwner: (phone) => `Телефон: ${phone}. Меняйте участок, этажность, стены и материалы — смета пересчитается сразу`,
-        manualSummary: "⚙️ Цена, марка, размер материалов и стены прораба",
-        manualHint: "Прораб сам указывает марку, размер/фасовку и цену каждого кладочного и строительного материала, а также расход на 1 м³ кладки.",
-        mBrick: "🧱 Кладочный материал (кирпич / блок, 1 шт)",
+        manualSummary: "⚙️ Цена, размеры кладки (авторасчёт/м²), бетон (м³) и стены",
+        manualHint: "Введите размеры кирпича/блока в мм — калькулятор сам вычислит расход на 1 м² и 1 м³ кладки. Для бетона укажите Д×Ш×В в метрах.",
+        mBrick: "🧱 Кладочный материал (авторасчёт шт/м² и шт/м³)",
         mBrickGrade: "Марка / прочность",
-        mBrickSize: "Размер (Д×Ш×В, мм)",
         mBrickNorm: "Расход (шт на 1 м³ кладки)",
         mBrickPrice: "Цена за 1 шт",
         mCement: "🪨 Цемент (1 мешок)",
@@ -1760,11 +1839,10 @@
         heroTitleOwner: (name) => `Uy hisob-kitobi — ${name}`,
         heroSubDefault: "Yer maydoni, qavatlar soni, devor qalinligi va materiallarni oʻzgartiring — chizma va smeta darhol yangilanadi",
         heroSubOwner: (phone) => `Telefon: ${phone}. Maydon, qavatlar, devorlar va materiallarni oʻzgartiring — smeta darhol yangilanadi`,
-        manualSummary: "⚙️ Materiallar narxi, markasi, oʻlchami va devorlar",
-        manualHint: "Prorab har bir gʻisht/blok va qurilish materialining markasi, oʻlchami va narxini hamda 1 m³ terish sarfini oʻzi kiritadi.",
-        mBrick: "🧱 Terish materiali (gʻisht / blok, 1 dona)",
+        manualSummary: "⚙️ Narx, terish oʻlchami (avto/m²), beton (m³) va devorlar",
+        manualHint: "Gʻisht/blok oʻlchamini mm da kiriting — kalkulyator 1 m² va 1 m³ sarfini oʻzi hisoblaydi. Beton uchun U×K×B ni metrda kiriting.",
+        mBrick: "🧱 Terish materiali (avto dona/m² va dona/m³)",
         mBrickGrade: "Markasi / mustahkamligi",
-        mBrickSize: "Oʻlchami (U×K×B, mm)",
         mBrickNorm: "Sarfi (1 m³ terishga dona)",
         mBrickPrice: "1 dona narxi",
         mCement: "🪨 Sement (1 qop)",
@@ -1795,7 +1873,7 @@
         manualDimSubhead: "📐 Qavat balandligi, devorlar va chegaradan masofa",
         lblFloorHeight: "Qavat balandligi (m)",
         lblWallThickness: "Tashqi devor (standart, m)",
-        lblPartitionThickness: "Ichki peregродka (standart, m)",
+        lblPartitionThickness: "Ichki peregorodka (standart, m)",
         lblSetbackFront: "Old tomondan masofa (m)",
         lblSetbackBack: "Orqa tomondan masofa (m)",
         lblSetbackLeft: "Chap tomondan masofa (m)",
@@ -1968,11 +2046,10 @@
         heroTitleOwner: (name) => `House Estimate — ${name}`,
         heroSubDefault: "Change plot size, floors, wall thickness, and materials — blueprint and estimate update instantly",
         heroSubOwner: (phone) => `Phone: ${phone}. Change plot size, floors, walls, and materials — estimate updates instantly`,
-        manualSummary: "⚙️ Material prices, grades, sizes & foreman walls",
-        manualHint: "Foreman sets grade, unit size, unit price, and consumption per 1 m³ of masonry for each building material.",
-        mBrick: "🧱 Masonry unit (brick / block, 1 pc)",
+        manualSummary: "⚙️ Prices, masonry size (auto/m²), concrete (m³) & walls",
+        manualHint: "Enter brick/block dimensions in mm — the calculator automatically computes consumption per 1 m² and 1 m³. For concrete, enter L×W×H in meters.",
+        mBrick: "🧱 Masonry unit (auto pcs/m² & pcs/m³)",
         mBrickGrade: "Grade / strength",
-        mBrickSize: "Size (L×W×H, mm)",
         mBrickNorm: "Consumption (pcs per 1 m³)",
         mBrickPrice: "Price per 1 pc",
         mCement: "🪨 Cement (1 bag)",
@@ -2260,6 +2337,32 @@
       return parts.length ? `${baseName} (${parts.join(", ")})` : baseName;
     }
 
+    function recalcBrickFromSize() {
+      const lMm = Math.max(10, parseFloat(document.getElementById("mBrickLenMm").value) || 250);
+      const wMm = Math.max(10, parseFloat(document.getElementById("mBrickWidMm").value) || 120);
+      const hMm = Math.max(10, parseFloat(document.getElementById("mBrickHeiMm").value) || 65);
+      const jointMm = Math.max(0, parseFloat(document.getElementById("mBrickJointMm").value) || 0);
+
+      const lM = (lMm + jointMm) / 1000;
+      const wM = (wMm + jointMm) / 1000;
+      const hM = (hMm + jointMm) / 1000;
+
+      const pcsPerM3 = Math.max(1, Math.round(1 / (lM * wM * hM)));
+      MATERIAL_SPECS.masonry.lenMm = lMm;
+      MATERIAL_SPECS.masonry.widMm = wMm;
+      MATERIAL_SPECS.masonry.heiMm = hMm;
+      MATERIAL_SPECS.masonry.jointMm = jointMm;
+      MATERIAL_SPECS.masonry.size = `${lMm}×${wMm}×${hMm} мм`;
+      MATERIAL_SPECS.masonry.unitsPerM3 = pcsPerM3;
+
+      document.getElementById("mBrickNorm").value = pcsPerM3;
+
+      const curWallKey = document.getElementById("wallMat").value;
+      rebuildSelectOptions();
+      document.getElementById("wallMat").value = curWallKey;
+      updateAll();
+    }
+
     function buildRoomGrid(expandedRooms, floors) {
       const perFloorCount = floors === 2 ? Math.max(1, Math.ceil(expandedRooms.length / 2)) : expandedRooms.length;
       const activeList = expandedRooms.slice(0, perFloorCount);
@@ -2383,7 +2486,6 @@
 
       document.getElementById("lblMBrick").textContent = t.mBrick;
       document.getElementById("lblMBrickGrade").textContent = t.mBrickGrade;
-      document.getElementById("lblMBrickSize").textContent = t.mBrickSize;
       document.getElementById("lblMBrickNorm").textContent = t.mBrickNorm;
       document.getElementById("lblMBrickPrice").textContent = t.mBrickPrice;
 
@@ -2510,7 +2612,10 @@
 
     function syncManualInputsFromRates() {
       document.getElementById("mBrickGrade").value = MATERIAL_SPECS.masonry.grade;
-      document.getElementById("mBrickSize").value = MATERIAL_SPECS.masonry.size;
+      document.getElementById("mBrickLenMm").value = MATERIAL_SPECS.masonry.lenMm;
+      document.getElementById("mBrickWidMm").value = MATERIAL_SPECS.masonry.widMm;
+      document.getElementById("mBrickHeiMm").value = MATERIAL_SPECS.masonry.heiMm;
+      document.getElementById("mBrickJointMm").value = MATERIAL_SPECS.masonry.jointMm;
       document.getElementById("mBrickNorm").value = MATERIAL_SPECS.masonry.unitsPerM3;
       document.getElementById("mBrickPrice").value = BASE_RATES.wall.brick.pricePerUnit;
 
@@ -2558,11 +2663,13 @@
       const preset = WALL_PRESETS_BY_MAT[wallKey];
       if (preset) {
         MATERIAL_SPECS.masonry.grade = preset.grade;
-        MATERIAL_SPECS.masonry.size = preset.size;
-        MATERIAL_SPECS.masonry.unitsPerM3 = preset.unitsPerM3;
         document.getElementById("mBrickGrade").value = preset.grade;
-        document.getElementById("mBrickSize").value = preset.size;
-        document.getElementById("mBrickNorm").value = preset.unitsPerM3;
+        document.getElementById("mBrickLenMm").value = preset.lenMm;
+        document.getElementById("mBrickWidMm").value = preset.widMm;
+        document.getElementById("mBrickHeiMm").value = preset.heiMm;
+        document.getElementById("mBrickJointMm").value = preset.jointMm;
+        recalcBrickFromSize();
+        return;
       }
       rebuildSelectOptions();
       document.getElementById("wallMat").value = wallKey;
@@ -2571,7 +2678,6 @@
 
     function applyManualPrices() {
       MATERIAL_SPECS.masonry.grade = document.getElementById("mBrickGrade").value.trim();
-      MATERIAL_SPECS.masonry.size = document.getElementById("mBrickSize").value.trim();
       const normVal = parseFloat(document.getElementById("mBrickNorm").value);
       if (!Number.isNaN(normVal) && normVal > 0) {
         MATERIAL_SPECS.masonry.unitsPerM3 = normVal;
@@ -2677,7 +2783,7 @@
       BASE_RATES.finish.standard.pricePerM2 = 0;
       BASE_RATES.finish.comfort.pricePerM2 = 0;
 
-      MATERIAL_SPECS.masonry = { grade: "М-150", size: "250×120×65 мм", unitsPerM3: 400 };
+      MATERIAL_SPECS.masonry = { grade: "М-150", size: "250×120×65 мм", lenMm: 250, widMm: 120, heiMm: 65, jointMm: 10, unitsPerM3: 394 };
       MATERIAL_SPECS.cement = { grade: "М-400", size: "50 кг" };
       MATERIAL_SPECS.rebar = { grade: "А500С", size: "Ø 12 мм" };
       MATERIAL_SPECS.sand = { grade: "Мытый / М-800", size: "5–20 мм" };
@@ -2696,6 +2802,12 @@
       BUILDER_PARAMS.setbackBack = 2.0;
       BUILDER_PARAMS.setbackLeft = 1.5;
       BUILDER_PARAMS.setbackRight = 1.5;
+
+      document.getElementById("concLen").value = 10;
+      document.getElementById("concWid").value = 0.4;
+      document.getElementById("concHei").value = 0.8;
+      document.getElementById("concQty").value = 1;
+      document.getElementById("concPrice").value = 0;
 
       syncManualInputsFromRates();
       rebuildSelectOptions();
@@ -3172,8 +3284,32 @@
 
       const roofM2 = Math.ceil(actualFootprint * 1.25);
 
-      const unitsPerM3 = Math.max(1, parseFloat(MATERIAL_SPECS.masonry.unitsPerM3) || 400);
+      const unitsPerM3 = Math.max(1, parseFloat(MATERIAL_SPECS.masonry.unitsPerM3) || 394);
+      const unitsPerM2Outer = Math.round(unitsPerM3 * BUILDER_PARAMS.wallThickness);
+      const brickAutoEl = document.getElementById("brickAutoCalcInfo");
+      if (brickAutoEl) {
+        brickAutoEl.textContent = `Авторасчёт по размеру (${MATERIAL_SPECS.masonry.size}, шов ${MATERIAL_SPECS.masonry.jointMm} мм): ≈ ${unitsPerM3} шт/м³ • ≈ ${unitsPerM2Outer} шт/м² (при стене ${BUILDER_PARAMS.wallThickness} м)`;
+      }
+
       const wallQty = Math.ceil(wallVolNetM3 * unitsPerM3 * 1.07);
+
+      // Расчёт бетона Д×Ш×В
+      const concLen = Math.max(0, parseFloat(document.getElementById("concLen").value) || 0);
+      const concWid = Math.max(0, parseFloat(document.getElementById("concWid").value) || 0);
+      const concHei = Math.max(0, parseFloat(document.getElementById("concHei").value) || 0);
+      const concQty = Math.max(1, parseFloat(document.getElementById("concQty").value) || 1);
+      const concPrice = Math.max(0, parseFloat(document.getElementById("concPrice").value) || 0);
+      const concVolM3 = Number((concLen * concWid * concHei * concQty).toFixed(2));
+      const concSum = concVolM3 * concPrice * mult;
+
+      const concAutoEl = document.getElementById("concAutoCalcInfo");
+      if (concAutoEl) {
+        concAutoEl.textContent = `${concLen} × ${concWid} × ${concHei} м × ${concQty} шт = ${concVolM3} м³ бетона → ${fmtNum(concSum)} ${cur}`;
+      }
+      const concBannerEl = document.getElementById("concVolBanner");
+      if (concBannerEl) {
+        concBannerEl.textContent = `${concVolM3} ${t.unitM3}`;
+      }
 
       const cementBags = Math.ceil(
         (actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallVolNetM3 * 0.35) * 7 * foundInfo.cementMult
@@ -3210,6 +3346,7 @@
 
       const matRows = [
         [formatMatLabelWithSpec(t.matNames[wallKey], MATERIAL_SPECS.masonry), `${fmtNum(wallQty)} ${t.unitSht}`, sumWallMat],
+        [`Бетон (${concLen}×${concWid}×${concHei} м × ${concQty})`, `${concVolM3} ${t.unitM3}`, concSum],
         [formatMatLabelWithSpec(t.matNames[`found_${foundKey}`], MATERIAL_SPECS.cement), `${fmtNum(cementBags)} ${t.unitBag}`, sumCementMat],
         [formatMatLabelWithSpec(t.matNames.rebar, MATERIAL_SPECS.rebar), `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat],
         [formatMatLabelWithSpec(t.matNames.sand, MATERIAL_SPECS.sand), `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat],
