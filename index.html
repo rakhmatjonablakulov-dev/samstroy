@@ -225,7 +225,7 @@
       margin: 8px 0 4px;
     }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 11px;
@@ -236,8 +236,123 @@
       outline: none;
     }
 
-    input:focus, select:focus {
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* Быстрые теги примечаний */
+    .note-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .note-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .note-chip:active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    /* Блок примечания в печатной версии и предпросмотре */
+    .note-preview-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      color: #78350f;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      display: none;
+    }
+
+    /* Карточка откосов */
+    .slope-item {
+      background: #f8fafc;
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .slope-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .slope-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .slope-badge {
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .slope-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .slope-grid label {
+      font-size: 10.5px;
+      margin: 2px 0 3px;
+    }
+
+    .slope-grid input {
+      padding: 6px 7px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .slope-price-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .slope-price-row label {
+      font-size: 11px;
+      margin: 2px 0 3px;
+    }
+
+    .slope-price-row input {
+      padding: 7px 8px;
+      font-size: 13px;
       background: #fff;
     }
 
@@ -954,6 +1069,8 @@
       .add-room-box,
       .add-mat-btn,
       .custom-mat-form,
+      .note-chips,
+      .slope-form-box,
       .room-dim-input,
       .room-wall-select,
       .room-wall-thick-input,
@@ -1007,7 +1124,7 @@
     <p id="heroSubtitle">Меняйте размер участка, этажность, количество комнат и стройматериалы — чертёж и смета пересчитаются сразу</p>
   </div>
 
-  <!-- 2. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ (В САМОМ НАЧАЛЕ) -->
+  <!-- 2. АРХИТЕКТУРНЫЙ ЧЕРТЁЖ УЧАСТКА И КОМНАТ -->
   <div class="card">
     <div class="card-title" id="secPlan">📐 Архитектурный чертёж плана и участка</div>
     <div class="visual-box">
@@ -1030,7 +1147,7 @@
     <div class="visual-caption" id="planCaption"></div>
   </div>
 
-  <!-- 3. КОМНАТЫ: РАЗМЕР, ТОЛЩИНА СТЕН, ПЕРЕМЕЩЕНИЕ ↑ ↓ ← → И КОЛИЧЕСТВО (В САМОМ НАЧАЛЕ) -->
+  <!-- 3. КОМНАТЫ -->
   <div class="card">
     <div class="card-title" id="secRooms">🛋️ Комнаты: размер (м), толщина стен (м) и расположение</div>
     <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="roomsHint">
@@ -1125,7 +1242,7 @@
     </div>
   </div>
 
-  <!-- 5. РУЧНЫЕ ЦЕНЫ, АВТОРАСЧЁТ РАСХОДА КЛАДКИ ПО РАЗМЕРАМ И ОБЪЁМА БЕТОНА -->
+  <!-- 5. РУЧНЫЕ ЦЕНЫ, АВТОРАСЧЁТ КЛАДКИ И БЕТОНА -->
   <details class="manual-box" id="manualPricesBox" open>
     <summary>
       <span id="manualSummaryText">⚙️ Цена, размеры кладки (авторасчёт/м²), бетон (м³) и стены</span>
@@ -1135,7 +1252,6 @@
       Введите размеры кирпича/блока в миллиметрах — калькулятор сам вычислит расход на 1 м² и 1 м³ кладки. Для бетона укажите длину, ширину и высоту в метрах.
     </p>
 
-    <!-- Кладочный материал с авторасчётом по Д×Ш×В и шву -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMBrick">🧱 Кладочный материал (авторасчёт шт/м² и шт/м³)</span>
@@ -1181,7 +1297,6 @@
       <div class="manual-line-total" id="mBrickTotal"></div>
     </div>
 
-    <!-- Калькулятор объёма бетона (Д × Ш × В) -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span>🪣 Бетон (авторасчёт объёма: Д × Ш × В = м³)</span>
@@ -1213,7 +1328,6 @@
       <div class="auto-calc-badge" id="concAutoCalcInfo"></div>
     </div>
 
-    <!-- Цемент -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMCement">🪨 Цемент (1 мешок)</span>
@@ -1233,7 +1347,6 @@
       <div class="manual-line-total" id="mCementTotal"></div>
     </div>
 
-    <!-- Арматура -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMRebar">🔩 Арматура (1 кг)</span>
@@ -1253,7 +1366,6 @@
       <div class="manual-line-total" id="mRebarTotal"></div>
     </div>
 
-    <!-- Песок и щебень -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMSand">⛰️ Песок и щебень (1 м³)</span>
@@ -1273,7 +1385,6 @@
       <div class="manual-line-total" id="mSandTotal"></div>
     </div>
 
-    <!-- Кровля -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMRoof">🏠 Кровельный материал (1 м²)</span>
@@ -1293,7 +1404,6 @@
       <div class="manual-line-total" id="mRoofTotal"></div>
     </div>
 
-    <!-- Отделка -->
     <div class="mat-spec-card">
       <div class="mat-spec-title">
         <span id="lblMFinish">🎨 Отделка (1 м²)</span>
@@ -1374,6 +1484,28 @@
     </div>
   </details>
 
+  <!-- 5.5. НОВЫЙ БЛОК: ОТКОСЫ (ОКОННЫЕ И ДВЕРНЫЕ) -->
+  <div class="card">
+    <div class="card-title" id="secSlopes">🪟 Откосы: оконные и дверные (пог. м и м²)</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="slopesHint">
+      Авторасчёт длины откосов по формуле <b>(2 × высота + ширина) × кол-во</b> и площади по глубине проёма. Сумма автоматически включается в смету.
+    </div>
+
+    <div id="slopesList"></div>
+
+    <div class="add-room-box slope-form-box">
+      <input type="text" id="newSlopeName" placeholder="Напр.: Витражное окно, Балконная дверь" />
+      <div class="add-row">
+        <input type="number" id="newSlopeQty" class="add-row-dim" min="1" step="1" value="1" title="Кол-во, шт" />
+        <input type="number" id="newSlopeW" class="add-row-dim" min="0.2" step="0.1" value="1.2" title="Ширина, м" />
+        <span class="room-dim-sep">×</span>
+        <input type="number" id="newSlopeH" class="add-row-dim" min="0.2" step="0.1" value="1.4" title="Высота, м" />
+        <input type="number" id="newSlopeD" class="add-row-dim" min="0.05" step="0.05" value="0.30" title="Глубина, м" />
+        <button type="button" class="add-btn" id="btnAddSlope" onclick="addSlopeItem()">+ Добавить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 6. ДОБАВЛЕНИЕ СВОИХ СТРОЙМАТЕРИАЛОВ -->
   <div class="card">
     <div class="card-title" id="secCustomMat">➕ Добавить свои стройматериалы</div>
@@ -1422,6 +1554,21 @@
     </div>
 
     <div class="room-list" id="customMatList"></div>
+  </div>
+
+  <!-- 6.5. НОВЫЙ БЛОК: ПРИМЕЧАНИЕ ПРОРАБА / ЗАКАЗЧИКА -->
+  <div class="card">
+    <div class="card-title" id="secNotes">📝 Примечание к проекту и смете</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;" id="notesHint">
+      Добавьте особые пожелания, условия доставки, сроки или договорённости — текст сохранится в смете, PDF и заявке.
+    </div>
+    <textarea
+      id="projectNoteInput"
+      placeholder="Например: доставка краном-манипулятором, учтена арматура на сейсмопояс, начать работы с 10 числа..."
+      oninput="updateAll()"
+    ></textarea>
+    <div class="note-chips" id="noteChips"></div>
+    <div class="note-preview-box" id="notePreviewBox"></div>
   </div>
 
   <!-- 7. ВИД ГОТОВОГО ДОМА И КОМНАТ -->
@@ -1484,8 +1631,12 @@
       <strong id="wallVolInfo">0 м³ / 0 м²</strong>
     </div>
     <div class="summary-row">
-      <span>Объём бетона (Д×Ш×В):</span>
+      <span id="lblConcBanner">Объём бетона (Д×Ш×В):</span>
       <strong id="concVolBanner">0 м³</strong>
+    </div>
+    <div class="summary-row">
+      <span id="lblSlopesBanner">Откосы (пог. м / площадь):</span>
+      <strong id="slopesVolBanner">0 пог. м</strong>
     </div>
     <hr class="summary-divider" />
     <div class="summary-row">
@@ -1567,26 +1718,11 @@
         jointMm: 10,
         unitsPerM3: 394
       },
-      cement: {
-        grade: "М-400",
-        size: "50 кг"
-      },
-      rebar: {
-        grade: "А500С",
-        size: "Ø 12 мм"
-      },
-      sand: {
-        grade: "Мытый / М-800",
-        size: "5–20 мм"
-      },
-      roof: {
-        grade: "Монтеррей",
-        size: "0.50 мм"
-      },
-      finish: {
-        grade: "Стандарт",
-        size: "слой 15 мм"
-      }
+      cement: { grade: "М-400", size: "50 кг" },
+      rebar: { grade: "А500С", size: "Ø 12 мм" },
+      sand: { grade: "Мытый / М-800", size: "5–20 мм" },
+      roof: { grade: "Монтеррей", size: "0.50 мм" },
+      finish: { grade: "Стандарт", size: "слой 15 мм" }
     };
 
     const WALL_PRESETS_BY_MAT = {
@@ -1596,33 +1732,19 @@
     };
 
     const BILLING_PLANS = [
-      {
-        id: "month_30",
-        name: "30 дней — Базовый",
-        days: 30,
-        stars: 150,
-        fiatText: "1 500 ₸",
-        desc: "Расчёт дома, чертёж и смета на 30 дней"
-      },
-      {
-        id: "quarter_90",
-        name: "90 дней — Прораб",
-        days: 90,
-        stars: 390,
-        fiatText: "3 900 ₸",
-        desc: "Оптимально для прораба и бригады на 90 дней"
-      },
-      {
-        id: "year_365",
-        name: "365 дней — Бригада PRO",
-        days: 365,
-        stars: 1200,
-        fiatText: "12 000 ₸",
-        desc: "Годовой доступ ко всем инструментам бота и плана"
-      }
+      { id: "month_30", name: "30 дней — Базовый", days: 30, stars: 150, fiatText: "1 500 ₸", desc: "Расчёт дома, чертёж и смета на 30 дней" },
+      { id: "quarter_90", name: "90 дней — Прораб", days: 90, stars: 390, fiatText: "3 900 ₸", desc: "Оптимально для прораба и бригады на 90 дней" },
+      { id: "year_365", name: "365 дней — Бригада PRO", days: 365, stars: 1200, fiatText: "12 000 ₸", desc: "Годовой доступ ко всем инструментам бота и плана" }
     ];
 
     let selectedTariffId = "quarter_90";
+
+    // НОВЫЙ МАССИВ ОТКОСОВ (ОКОННЫЕ И ДВЕРНЫЕ)
+    let slopeItems = [
+      { id: 1, key: "window", customName: "", qty: 4, widthM: 1.5, heightM: 1.4, depthM: 0.30, matPricePerLm: 0, workPricePerLm: 0 },
+      { id: 2, key: "door", customName: "", qty: 1, widthM: 0.9, heightM: 2.1, depthM: 0.38, matPricePerLm: 0, workPricePerLm: 0 }
+    ];
+    let nextSlopeId = 3;
 
     const I18N = {
       ru: {
@@ -1685,18 +1807,39 @@
         foundMat: "Фундамент",
         finishMat: "Отделка",
         cur: "Валюта",
-        walls: {
-          brick: "Кирпич кладочный",
-          gasblock: "Газоблок",
-          cinderblock: "Пескоблок / шлакоблок"
-        },
-        roofs: {
-          metal_tile: "Металлочерепица",
-          corrugated: "Профнастил",
-          soft_roof: "Мягкая черепица"
-        },
+        walls: { brick: "Кирпич кладочный", gasblock: "Газоблок", cinderblock: "Пескоблок / шлакоблок" },
+        roofs: { metal_tile: "Металлочерепица", corrugated: "Профнастил", soft_roof: "Мягкая черепица" },
         founds: { strip: "Ленточный монолитный", slab: "Монолитная плита" },
         finishes: { standard: "Стандарт", comfort: "Комфорт" },
+        // ОТКОСЫ
+        secSlopes: "🪟 Откосы: оконные и дверные (пог. м и м²)",
+        slopesHint: "Авторасчёт длины откосов по формуле <b>(2 × высота + ширина) × кол-во</b> и площади по глубине проёма. Сумма автоматически включается в смету.",
+        slopeDefaultNames: { window: "Оконные откосы", door: "Дверные откосы" },
+        slopePlaceholder: "Напр.: Витражное окно, Балконная дверь",
+        slopeQtyLbl: "Кол-во",
+        slopeWLbl: "Шир. (м)",
+        slopeHLbl: "Выс. (м)",
+        slopeDLbl: "Глуб. (м)",
+        slopeMatPriceLbl: "Материал (за 1 пог. м)",
+        slopeWorkPriceLbl: "Работа (за 1 пог. м)",
+        slopeBtnAdd: "+ Добавить",
+        slopeUnitLm: "пог. м",
+        slopeMatRowPrefix: "Откосы (материал)",
+        slopeWorkRowPrefix: "Устройство откосов (работа)",
+        lblSlopesBanner: "Откосы (пог. м / площадь):",
+        // ПРИМЕЧАНИЕ
+        secNotes: "📝 Примечание к проекту и смете",
+        notesHint: "Добавьте особые пожелания, условия доставки, сроки или договорённости — текст сохранится в смете, PDF и заявке.",
+        notesPlaceholder: "Например: доставка краном-манипулятором, учтена арматура на сейсмопояс, начать работы с 10 числа...",
+        noteChips: [
+          "Доставка включена отдельно",
+          "Сейсмопояс и перемычки учтены",
+          "Убрать строительный мусор",
+          "Поэтапная оплата по факту",
+          "Закупка материалов заказчиком"
+        ],
+        noteExportLabel: "Примечание:",
+        // ОСТАЛЬНЫЕ СЕКЦИИ
         secCustomMat: "➕ Добавить свои стройматериалы",
         customMatHint: "Укажите название, марку, размер, количество и цену за единицу — позиция сразу добавится в смету.",
         lblCustomMatName: "Название материала",
@@ -1712,17 +1855,8 @@
         secRooms: "🛋️ Комнаты: размер (м), толщина стен (м) и расположение",
         roomsHint: "Для каждой комнаты прораб задаёт <b>длину × ширину (м)</b> и <b>толщину стен (м)</b> (наружная стена 0.38–0.51 м, перегородка 0.12 м и т.д.).",
         wallTypeLabel: "🧱 Стена:",
-        wallTypes: {
-          outer_38: "Наружная (0.38 м)",
-          outer_51: "Наружная утолщ. (0.51 м)",
-          inner_25: "Внутр. несущая (0.25 м)",
-          part_12: "Перегородка (0.12 м)",
-          custom: "Своя толщина (м)"
-        },
-        wallShortTag: (type, thick) => {
-          const isPart = type === "part_12" || thick <= 0.18;
-          return isPart ? `перег. ${thick.toFixed(2)}м` : `стена ${thick.toFixed(2)}м`;
-        },
+        wallTypes: { outer_38: "Наружная (0.38 м)", outer_51: "Наружная утолщ. (0.51 м)", inner_25: "Внутр. несущая (0.25 м)", part_12: "Перегородка (0.12 м)", custom: "Своя толщина (м)" },
+        wallShortTag: (type, thick) => (type === "part_12" || thick <= 0.18) ? `перег. ${thick.toFixed(2)}м` : `стена ${thick.toFixed(2)}м`,
         foremanPadTitle: "🧭 Пульт прораба: перемещение комнаты по плану",
         newRoomPlaceholder: "Название комнаты (напр.: Гардеробная, Котельная)",
         btnAddRoom: "+ Добавить",
@@ -1752,42 +1886,27 @@
         setbackFront: (m) => `ФРОНТ: ${m} м`,
         setbackBack: (m) => `ТЫЛ: ${m} м`,
         setbackSide: (m) => `${m} м`,
-        fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Внимание прорабу: по размерам комнат и толщине стен дом ${hw.toFixed(1)}×${hl.toFixed(1)} м превышает допустимую зону посадки на участке (${maxW.toFixed(1)}×${maxL.toFixed(1)} м с учётом отступов).`,
-        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
-          `Чертёж (${f} эт.): участок ${w}×${l} м, дом по осям ${hw}×${hl} м (пятно ${footprint} м², ${n} комн.). Отступы: спереди ${sFront} м, сзади ${sBack} м, слева ${sLeft} м, справа ${sRight} м.`,
+        fitWarning: (hw, hl, maxW, maxL) => `⚠️ Внимание прорабу: по размерам комнат и толщине стен дом ${hw.toFixed(1)}×${hl.toFixed(1)} м превышает допустимую зону посадки на участке (${maxW.toFixed(1)}×${maxL.toFixed(1)} м с учётом отступов).`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) => `Чертёж (${f} эт.): участок ${w}×${l} м, дом по осям ${hw}×${hl} м (пятно ${footprint} м², ${n} комн.). Отступы: спереди ${sFront} м, сзади ${sBack} м, слева ${sLeft} м, справа ${sRight} м.`,
         secHouseView: "🏡 Как выглядит готовый дом и комнаты",
-        housePhotoOverlay: (wall, roof, hw, hl, fl) =>
-          `Готовый дом • ${wall} • ${roof} • ${hw}×${hl} м (${fl})`,
+        housePhotoOverlay: (wall, roof, hw, hl, fl) => `Готовый дом • ${wall} • ${roof} • ${hw}×${hl} м (${fl})`,
         secMaterials: "🧱 Стоимость материалов",
         thMatName: "Материал (марка, размер)",
         thMatQty: "Расход",
         thMatSum: "Сумма",
         matNames: {
-          brick: "Кирпич кладочный",
-          gasblock: "Газоблок",
-          cinderblock: "Пескоблок / шлакоблок",
-          found_strip: "Ленточный фундамент (цемент)",
-          found_slab: "Монолитная плита (цемент)",
-          rebar: "Арматура строительная",
-          sand: "Песок и щебень",
-          roof_metal_tile: "Металлочерепица",
-          roof_corrugated: "Профнастил",
-          roof_soft_roof: "Мягкая черепица",
-          finish_standard: "Отделка (стандарт)",
-          finish_comfort: "Отделка (комфорт)"
+          brick: "Кирпич кладочный", gasblock: "Газоблок", cinderblock: "Пескоблок / шлакоблок",
+          found_strip: "Ленточный фундамент (цемент)", found_slab: "Монолитная плита (цемент)",
+          rebar: "Арматура строительная", sand: "Песок и щебень",
+          roof_metal_tile: "Металлочерепица", roof_corrugated: "Профнастил", roof_soft_roof: "Мягкая черепица",
+          finish_standard: "Отделка (стандарт)", finish_comfort: "Отделка (комфорт)"
         },
         subtotalMat: "Итого материалы",
         secLabor: "👷 Стоимость строительных работ бригады",
         thLaborName: "Вид работ",
         thLaborVol: "Объём",
         thLaborSum: "Сумма",
-        laborNames: {
-          found: "Устройство фундамента",
-          wall: "Кладка наружных стен и перегородок",
-          roof: "Монтаж кровли",
-          finish: "Отделочные работы"
-        },
+        laborNames: { found: "Устройство фундамента", wall: "Кладка наружных стен и перегородок", roof: "Монтаж кровли", finish: "Отделочные работы" },
         subtotalLabor: "Итого работы бригады",
         lblHouseOnPlot: "Расчётный дом на участке:",
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} м (${area} м², ${f} эт.) на ${w}×${l} м`,
@@ -1813,11 +1932,7 @@
         btnSupport: "💬 Техподдержка",
         missingContactAlert: "Укажите имя и телефон для связи!",
         sentAlert: "✅ Чертёж и смета отправлены!",
-        unitSht: "шт",
-        unitBag: "меш",
-        unitKg: "кг",
-        unitM3: "м³",
-        unitM2: "м²",
+        unitSht: "шт", unitBag: "меш", unitKg: "кг", unitM3: "м³", unitM2: "м²",
         defaultRooms: [
           { name: "Гостиная", desc: "Зал для семьи и гостей" },
           { name: "Спальня", desc: "Уютная спальная комната" },
@@ -1892,18 +2007,39 @@
         foundMat: "Poydevor",
         finishMat: "Pardozlash",
         cur: "Valyuta",
-        walls: {
-          brick: "Terish gʻishti",
-          gasblock: "Gazoblok",
-          cinderblock: "Shlakoblok / qumblok"
-        },
-        roofs: {
-          metal_tile: "Metallocherepitsa",
-          corrugated: "Profnastil",
-          soft_roof: "Yumshoq cherepitsa"
-        },
+        walls: { brick: "Terish gʻishti", gasblock: "Gazoblok", cinderblock: "Shlakoblok / qumblok" },
+        roofs: { metal_tile: "Metallocherepitsa", corrugated: "Profnastil", soft_roof: "Yumshoq cherepitsa" },
         founds: { strip: "Lentali monolit", slab: "Monolit plita" },
         finishes: { standard: "Standart", comfort: "Komfort" },
+        // ОТКОСЫ
+        secSlopes: "🪟 Otkoslar: deraza va eshik (p.m va m²)",
+        slopesHint: "Otkos uzunligi <b>(2 × balandlik + kenglik) × soni</b> formulasi boʻyicha avtomatik hisoblanadi va smetaga qoʻshiladi.",
+        slopeDefaultNames: { window: "Deraza otkoslari", door: "Eshik otkoslari" },
+        slopePlaceholder: "Masalan: Vitraj deraza, Balkon eshigi",
+        slopeQtyLbl: "Soni",
+        slopeWLbl: "Keng. (m)",
+        slopeHLbl: "Bal. (m)",
+        slopeDLbl: "Chuq. (m)",
+        slopeMatPriceLbl: "Material (1 p.m narxi)",
+        slopeWorkPriceLbl: "Ish haqi (1 p.m narxi)",
+        slopeBtnAdd: "+ Qoʻshish",
+        slopeUnitLm: "p.m",
+        slopeMatRowPrefix: "Otkoslar (material)",
+        slopeWorkRowPrefix: "Otkos ishlari (xizmat)",
+        lblSlopesBanner: "Otkoslar (p.m / yuza):",
+        // ПРИМЕЧАНИЕ
+        secNotes: "📝 Loyiha va smeta boʻyicha izoh",
+        notesHint: "Qoʻshimcha istaklar, yetkazib berish shartlari yoki kelishuvlarni yozing — matn smeta, PDF va arizaga qoʻshiladi.",
+        notesPlaceholder: "Masalan: yetkazib berish alohida, seysmopoyas hisobga olingan, ishni 10-sanadan boshlash...",
+        noteChips: [
+          "Yetkazib berish alohida",
+          "Seysmopoyas hisobga olingan",
+          "Qurilish chiqindilarini olib ketish",
+          "Bosqichma-bosqich toʻlov",
+          "Materiallarni buyurtmachi oladi"
+        ],
+        noteExportLabel: "Izoh:",
+        // ОСТАЛЬНЫЕ
         secCustomMat: "➕ Oʻz qurilish materiallarini qoʻshish",
         customMatHint: "Material nomi, markasi, oʻlchami, miqdori va narxini kiriting — darhol smetaga qoʻshiladi.",
         lblCustomMatName: "Material nomi",
@@ -1919,17 +2055,8 @@
         secRooms: "🛋️ Xonalar: oʻlcham (m), devor qalinligi (m) va joylashuvi",
         roomsHint: "Har bir xona uchun prorab <b>uzunlik × kenglik (m)</b> va <b>devor qalinligini (m)</b> (tashqi devor 0.38–0.51 m, ichki devor 0.12 m) belgilaydi.",
         wallTypeLabel: "🧱 Devor:",
-        wallTypes: {
-          outer_38: "Tashqi devor (0.38 m)",
-          outer_51: "Qalin tashqi (0.51 m)",
-          inner_25: "Ichki asosiy (0.25 m)",
-          part_12: "Peregorodka (0.12 m)",
-          custom: "Boshqa qalinlik (m)"
-        },
-        wallShortTag: (type, thick) => {
-          const isPart = type === "part_12" || thick <= 0.18;
-          return isPart ? `pereg. ${thick.toFixed(2)}m` : `devor ${thick.toFixed(2)}m`;
-        },
+        wallTypes: { outer_38: "Tashqi devor (0.38 m)", outer_51: "Qalin tashqi (0.51 m)", inner_25: "Ichki asosiy (0.25 m)", part_12: "Peregorodka (0.12 m)", custom: "Boshqa qalinlik (m)" },
+        wallShortTag: (type, thick) => (type === "part_12" || thick <= 0.18) ? `pereg. ${thick.toFixed(2)}m` : `devor ${thick.toFixed(2)}m`,
         foremanPadTitle: "🧭 Prorab pulti: xonani reja boʻylab surish",
         newRoomPlaceholder: "Xona nomi (masalan: Garderob, Qozonxona)",
         btnAddRoom: "+ Qoʻshish",
@@ -1959,42 +2086,27 @@
         setbackFront: (m) => `OLD: ${m} m`,
         setbackBack: (m) => `ORQA: ${m} m`,
         setbackSide: (m) => `${m} m`,
-        fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Prorab uchun ogohlantirish: xonalar va devor qalinligi boʻyicha uy ${hw.toFixed(1)}×${hl.toFixed(1)} m ruxsat etilgan maydondan (${maxW.toFixed(1)}×${maxL.toFixed(1)} m) katta.`,
-        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
-          `Chizma (${f} qavat): yer ${w}×${l} m, uy oʻqlari ${hw}×${hl} m (maydon ${footprint} m², ${n} xona). Chegaradan: oldi ${sFront} m, orqasi ${sBack} m, chap ${sLeft} m, oʻng ${sRight} m.`,
+        fitWarning: (hw, hl, maxW, maxL) => `⚠️ Prorab uchun ogohlantirish: xonalar va devor qalinligi boʻyicha uy ${hw.toFixed(1)}×${hl.toFixed(1)} m ruxsat etilgan maydondan (${maxW.toFixed(1)}×${maxL.toFixed(1)} m) katta.`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) => `Chizma (${f} qavat): yer ${w}×${l} m, uy oʻqlari ${hw}×${hl} m (maydon ${footprint} m², ${n} xona). Chegaradan: oldi ${sFront} m, orqasi ${sBack} m, chap ${sLeft} m, oʻng ${sRight} m.`,
         secHouseView: "🏡 Tayyor uy va xonalar koʻrinishi",
-        housePhotoOverlay: (wall, roof, hw, hl, fl) =>
-          `Tayyor uy • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
+        housePhotoOverlay: (wall, roof, hw, hl, fl) => `Tayyor uy • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
         secMaterials: "🧱 Materiallar narxi",
         thMatName: "Material (marka, oʻlcham)",
         thMatQty: "Sarf",
         thMatSum: "Summa",
         matNames: {
-          brick: "Terish gʻishti",
-          gasblock: "Gazoblok",
-          cinderblock: "Shlakoblok / qumblok",
-          found_strip: "Lentali poydevor (sement)",
-          found_slab: "Monolit plita (sement)",
-          rebar: "Qurilish armaturasi",
-          sand: "Qum va shagʻal",
-          roof_metal_tile: "Metallocherepitsa",
-          roof_corrugated: "Profnastil",
-          roof_soft_roof: "Yumshoq cherepitsa",
-          finish_standard: "Pardozlash (standart)",
-          finish_comfort: "Pardozlash (komfort)"
+          brick: "Terish gʻishti", gasblock: "Gazoblok", cinderblock: "Shlakoblok / qumblok",
+          found_strip: "Lentali poydevor (sement)", found_slab: "Monolit plita (sement)",
+          rebar: "Qurilish armaturasi", sand: "Qum va shagʻal",
+          roof_metal_tile: "Metallocherepitsa", roof_corrugated: "Profnastil", roof_soft_roof: "Yumshoq cherepitsa",
+          finish_standard: "Pardozlash (standart)", finish_comfort: "Pardozlash (komfort)"
         },
         subtotalMat: "Materiallar jami",
         secLabor: "👷 Brigada qurilish ishlari narxi",
         thLaborName: "Ish turi",
         thLaborVol: "Hajm",
         thLaborSum: "Summa",
-        laborNames: {
-          found: "Poydevor ishlari",
-          wall: "Tashqi devor va peregorodka terish",
-          roof: "Tom yopish ishlari",
-          finish: "Pardozlash ishlari"
-        },
+        laborNames: { found: "Poydevor ishlari", wall: "Tashqi devor va peregorodka terish", roof: "Tom yopish ishlari", finish: "Pardozlash ishlari" },
         subtotalLabor: "Brigada ishlari jami",
         lblHouseOnPlot: "Hisoblangan uy maydoni:",
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} m (${area} m², ${f} qavat), yer ${w}×${l} m`,
@@ -2020,11 +2132,7 @@
         btnSupport: "💬 Texnik yordam",
         missingContactAlert: "Bogʻlanish uchun ism va telefonni kiriting!",
         sentAlert: "✅ Chizma va smeta yuborildi!",
-        unitSht: "dona",
-        unitBag: "qop",
-        unitKg: "kg",
-        unitM3: "m³",
-        unitM2: "m²",
+        unitSht: "dona", unitBag: "qop", unitKg: "kg", unitM3: "m³", unitM2: "m²",
         defaultRooms: [
           { name: "Mehmonxona", desc: "Oila va mehmonlar uchun zal" },
           { name: "Yotoqxona", desc: "Qulay yotoq xonasi" },
@@ -2099,18 +2207,39 @@
         foundMat: "Foundation",
         finishMat: "Finishing",
         cur: "Currency",
-        walls: {
-          brick: "Masonry brick",
-          gasblock: "Aerated block",
-          cinderblock: "Concrete / cinder block"
-        },
-        roofs: {
-          metal_tile: "Metal tile",
-          corrugated: "Corrugated sheet",
-          soft_roof: "Bitumen shingle"
-        },
+        walls: { brick: "Masonry brick", gasblock: "Aerated block", cinderblock: "Concrete / cinder block" },
+        roofs: { metal_tile: "Metal tile", corrugated: "Corrugated sheet", soft_roof: "Bitumen shingle" },
         founds: { strip: "Strip foundation", slab: "Concrete slab" },
         finishes: { standard: "Standard", comfort: "Comfort" },
+        // ОТКОСЫ
+        secSlopes: "🪟 Window & door reveals (slopes, lm & m²)",
+        slopesHint: "Auto-calculates reveal length using <b>(2 × height + width) × qty</b> and area by depth. Automatically included in estimate.",
+        slopeDefaultNames: { window: "Window reveals", door: "Door reveals" },
+        slopePlaceholder: "E.g.: Bay window, Balcony door",
+        slopeQtyLbl: "Qty",
+        slopeWLbl: "Width (m)",
+        slopeHLbl: "Height (m)",
+        slopeDLbl: "Depth (m)",
+        slopeMatPriceLbl: "Material (per 1 lm)",
+        slopeWorkPriceLbl: "Labor (per 1 lm)",
+        slopeBtnAdd: "+ Add",
+        slopeUnitLm: "lm",
+        slopeMatRowPrefix: "Reveals (material)",
+        slopeWorkRowPrefix: "Reveals finishing (labor)",
+        lblSlopesBanner: "Reveals (lm / area):",
+        // ПРИМЕЧАНИЕ
+        secNotes: "📝 Project & estimate note",
+        notesHint: "Add special requirements, delivery terms, deadlines, or agreements — included in estimate, PDF, and bot submission.",
+        notesPlaceholder: "E.g.: crane delivery needed, seismic belt included, start date next Monday...",
+        noteChips: [
+          "Delivery charged separately",
+          "Seismic belt & lintels included",
+          "Debris removal included",
+          "Staged milestone payment",
+          "Materials supplied by client"
+        ],
+        noteExportLabel: "Note:",
+        // ОСТАЛЬНЫЕ
         secCustomMat: "➕ Add custom building materials",
         customMatHint: "Enter material name, grade, size, quantity, and unit price — it will immediately appear in the estimate.",
         lblCustomMatName: "Material name",
@@ -2126,17 +2255,8 @@
         secRooms: "🛋️ Rooms: size (m), wall thickness (m) & layout",
         roomsHint: "Foreman sets <b>length × width (m)</b> and <b>wall thickness (m)</b> per room (outer wall 0.38–0.51 m, partition 0.12 m, etc.).",
         wallTypeLabel: "🧱 Wall:",
-        wallTypes: {
-          outer_38: "Outer wall (0.38 m)",
-          outer_51: "Thick outer (0.51 m)",
-          inner_25: "Inner load-bearing (0.25 m)",
-          part_12: "Partition (0.12 m)",
-          custom: "Custom thickness (m)"
-        },
-        wallShortTag: (type, thick) => {
-          const isPart = type === "part_12" || thick <= 0.18;
-          return isPart ? `part. ${thick.toFixed(2)}m` : `wall ${thick.toFixed(2)}m`;
-        },
+        wallTypes: { outer_38: "Outer wall (0.38 m)", outer_51: "Thick outer (0.51 m)", inner_25: "Inner load-bearing (0.25 m)", part_12: "Partition (0.12 m)", custom: "Custom thickness (m)" },
+        wallShortTag: (type, thick) => (type === "part_12" || thick <= 0.18) ? `part. ${thick.toFixed(2)}m` : `wall ${thick.toFixed(2)}m`,
         foremanPadTitle: "🧭 Foreman pad: move room on plan",
         newRoomPlaceholder: "Room name (e.g.: Dressing room, Boiler room)",
         btnAddRoom: "+ Add",
@@ -2166,42 +2286,27 @@
         setbackFront: (m) => `FRONT: ${m} m`,
         setbackBack: (m) => `REAR: ${m} m`,
         setbackSide: (m) => `${m} m`,
-        fitWarning: (hw, hl, maxW, maxL) =>
-          `⚠️ Foreman notice: room & wall assembly ${hw.toFixed(1)}×${hl.toFixed(1)} m exceeds allowable buildable zone (${maxW.toFixed(1)}×${maxL.toFixed(1)} m with setbacks).`,
-        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) =>
-          `Blueprint (${f} fl.): plot ${w}×${l} m, house axes ${hw}×${hl} m (footprint ${footprint} m², ${n} rooms). Setbacks: front ${sFront} m, rear ${sBack} m, left ${sLeft} m, right ${sRight} m.`,
+        fitWarning: (hw, hl, maxW, maxL) => `⚠️ Foreman notice: room & wall assembly ${hw.toFixed(1)}×${hl.toFixed(1)} m exceeds allowable buildable zone (${maxW.toFixed(1)}×${maxL.toFixed(1)} m with setbacks).`,
+        planCaption: (w, l, hw, hl, footprint, n, f, sFront, sBack, sLeft, sRight) => `Blueprint (${f} fl.): plot ${w}×${l} m, house axes ${hw}×${hl} m (footprint ${footprint} m², ${n} rooms). Setbacks: front ${sFront} m, rear ${sBack} m, left ${sLeft} m, right ${sRight} m.`,
         secHouseView: "🏡 Finished house & rooms preview",
-        housePhotoOverlay: (wall, roof, hw, hl, fl) =>
-          `Finished house • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
+        housePhotoOverlay: (wall, roof, hw, hl, fl) => `Finished house • ${wall} • ${roof} • ${hw}×${hl} m (${fl})`,
         secMaterials: "🧱 Materials cost",
         thMatName: "Material (grade, size)",
         thMatQty: "Quantity",
         thMatSum: "Amount",
         matNames: {
-          brick: "Masonry brick",
-          gasblock: "Aerated block",
-          cinderblock: "Concrete / cinder block",
-          found_strip: "Strip foundation (cement)",
-          found_slab: "Concrete slab (cement)",
-          rebar: "Construction rebar",
-          sand: "Sand & gravel",
-          roof_metal_tile: "Metal tile",
-          roof_corrugated: "Corrugated sheet",
-          roof_soft_roof: "Bitumen shingle",
-          finish_standard: "Finishing (standard)",
-          finish_comfort: "Finishing (comfort)"
+          brick: "Masonry brick", gasblock: "Aerated block", cinderblock: "Concrete / cinder block",
+          found_strip: "Strip foundation (cement)", found_slab: "Concrete slab (cement)",
+          rebar: "Construction rebar", sand: "Sand & gravel",
+          roof_metal_tile: "Metal tile", roof_corrugated: "Corrugated sheet", roof_soft_roof: "Bitumen shingle",
+          finish_standard: "Finishing (standard)", finish_comfort: "Finishing (comfort)"
         },
         subtotalMat: "Materials subtotal",
         secLabor: "👷 Crew construction labor cost",
         thLaborName: "Work type",
         thLaborVol: "Volume",
         thLaborSum: "Amount",
-        laborNames: {
-          found: "Foundation works",
-          wall: "Outer walls & partitions masonry",
-          roof: "Roofing works",
-          finish: "Finishing works"
-        },
+        laborNames: { found: "Foundation works", wall: "Outer walls & partitions masonry", roof: "Roofing works", finish: "Finishing works" },
         subtotalLabor: "Labor subtotal",
         lblHouseOnPlot: "Calculated house on plot:",
         houseDimInfo: (hw, hl, area, w, l, f) => `${hw} × ${hl} m (${area} m², ${f} fl.) on ${w}×${l} m`,
@@ -2227,11 +2332,7 @@
         btnSupport: "💬 Support",
         missingContactAlert: "Please enter your name and phone number!",
         sentAlert: "✅ Blueprint and estimate sent!",
-        unitSht: "pcs",
-        unitBag: "bags",
-        unitKg: "kg",
-        unitM3: "m³",
-        unitM2: "m²",
+        unitSht: "pcs", unitBag: "bags", unitKg: "kg", unitM3: "m³", unitM2: "m²",
         defaultRooms: [
           { name: "Living room", desc: "Family and guest hall" },
           { name: "Bedroom", desc: "Cozy bedroom" },
@@ -2302,6 +2403,125 @@
     let nextRoomId = 6;
     let selectedForemanRoomId = 1;
     let latestEstimate = { total: 0, materialsTotal: 0, laborTotal: 0, text: "" };
+
+    // === ФУНКЦИИ ДЛЯ ОТКОСОВ ===
+    function getSlopeDisplayName(s) {
+      if (s.customName) return s.customName;
+      return I18N[currentLang].slopeDefaultNames[s.key] || s.key;
+    }
+
+    function updateSlopeField(id, field, val) {
+      const idx = slopeItems.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const num = parseFloat(val);
+      if (!Number.isNaN(num) && num >= 0) {
+        slopeItems[idx][field] = num;
+        updateAll();
+      }
+    }
+
+    function addSlopeItem() {
+      const nameInp = document.getElementById("newSlopeName");
+      const name = nameInp.value.trim();
+      if (!name) return;
+      const qty = Math.max(1, parseInt(document.getElementById("newSlopeQty").value, 10) || 1);
+      const widthM = Math.max(0.2, parseFloat(document.getElementById("newSlopeW").value) || 1.2);
+      const heightM = Math.max(0.2, parseFloat(document.getElementById("newSlopeH").value) || 1.4);
+      const depthM = Math.max(0.05, parseFloat(document.getElementById("newSlopeD").value) || 0.30);
+
+      slopeItems.push({
+        id: nextSlopeId++,
+        key: "custom",
+        customName: name,
+        qty,
+        widthM,
+        heightM,
+        depthM,
+        matPricePerLm: 0,
+        workPricePerLm: 0
+      });
+      nameInp.value = "";
+      updateAll();
+    }
+
+    function removeSlopeItem(id) {
+      slopeItems = slopeItems.filter(x => x.id !== id);
+      updateAll();
+    }
+
+    function renderSlopesList(cur, mult) {
+      const t = I18N[currentLang];
+      const box = document.getElementById("slopesList");
+      if (!box) return;
+
+      box.innerHTML = slopeItems.map(s => {
+        const lm = Number(((2 * s.heightM + s.widthM) * s.qty).toFixed(2));
+        const area = Number((lm * s.depthM).toFixed(2));
+        const matSum = lm * s.matPricePerLm * mult;
+        const workSum = lm * s.workPricePerLm * mult;
+
+        return `
+          <div class="slope-item">
+            <div class="slope-top">
+              <span class="slope-title">${escapeXml(getSlopeDisplayName(s))}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="slope-badge">${lm} ${escapeXml(t.slopeUnitLm)} • ${area} м²</span>
+                ${slopeItems.length > 1 ? `<button type="button" class="del-btn" onclick="removeSlopeItem(${s.id})">×</button>` : ""}
+              </div>
+            </div>
+            <div class="slope-grid">
+              <div>
+                <label>${escapeXml(t.slopeQtyLbl)}</label>
+                <input type="number" min="1" step="1" value="${s.qty}" oninput="updateSlopeField(${s.id}, 'qty', this.value)" />
+              </div>
+              <div>
+                <label>${escapeXml(t.slopeWLbl)}</label>
+                <input type="number" min="0.2" step="0.1" value="${s.widthM}" oninput="updateSlopeField(${s.id}, 'widthM', this.value)" />
+              </div>
+              <div>
+                <label>${escapeXml(t.slopeHLbl)}</label>
+                <input type="number" min="0.2" step="0.1" value="${s.heightM}" oninput="updateSlopeField(${s.id}, 'heightM', this.value)" />
+              </div>
+              <div>
+                <label>${escapeXml(t.slopeDLbl)}</label>
+                <input type="number" min="0.05" step="0.05" value="${s.depthM}" oninput="updateSlopeField(${s.id}, 'depthM', this.value)" />
+              </div>
+            </div>
+            <div class="slope-price-row">
+              <div>
+                <label>${escapeXml(t.slopeMatPriceLbl)}</label>
+                <input type="number" min="0" step="10" value="${s.matPricePerLm}" oninput="updateSlopeField(${s.id}, 'matPricePerLm', this.value)" />
+                <div class="manual-line-total">${fmtNum(matSum)} ${escapeXml(cur)}</div>
+              </div>
+              <div>
+                <label>${escapeXml(t.slopeWorkPriceLbl)}</label>
+                <input type="number" min="0" step="10" value="${s.workPricePerLm}" oninput="updateSlopeField(${s.id}, 'workPricePerLm', this.value)" />
+                <div class="manual-line-total">${fmtNum(workSum)} ${escapeXml(cur)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // === ФУНКЦИИ ДЛЯ ПРИМЕЧАНИЯ ===
+    function renderNoteChips() {
+      const t = I18N[currentLang];
+      const box = document.getElementById("noteChips");
+      if (!box) return;
+      box.innerHTML = t.noteChips.map(txt =>
+        `<button type="button" class="note-chip" onclick="appendNoteChip('${escapeXml(txt)}')">+ ${escapeXml(txt)}</button>`
+      ).join("");
+    }
+
+    function appendNoteChip(chipText) {
+      const ta = document.getElementById("projectNoteInput");
+      if (!ta) return;
+      const curVal = ta.value.trim();
+      if (curVal.includes(chipText)) return;
+      ta.value = curVal ? `${curVal}\n• ${chipText}` : `• ${chipText}`;
+      updateAll();
+    }
 
     function isCorridorRoom(r) {
       if (r.key === "hall") return true;
@@ -2471,15 +2691,9 @@
       document.querySelectorAll(".lang-btn").forEach(btn => btn.classList.remove("active"));
       document.getElementById(`lang-${currentLang}`)?.classList.add("active");
 
-      document.getElementById("companyBadge").textContent = ownerCompanyName
-        ? `🏗️ ${ownerCompanyName.toUpperCase()}`
-        : t.badgeDefault;
-      document.getElementById("heroTitle").textContent = ownerCompanyName
-        ? t.heroTitleOwner(ownerCompanyName)
-        : t.heroTitleDefault;
-      document.getElementById("heroSubtitle").textContent = ownerPhone
-        ? t.heroSubOwner(ownerPhone)
-        : t.heroSubDefault;
+      document.getElementById("companyBadge").textContent = ownerCompanyName ? `🏗️ ${ownerCompanyName.toUpperCase()}` : t.badgeDefault;
+      document.getElementById("heroTitle").textContent = ownerCompanyName ? t.heroTitleOwner(ownerCompanyName) : t.heroTitleDefault;
+      document.getElementById("heroSubtitle").textContent = ownerPhone ? t.heroSubOwner(ownerPhone) : t.heroSubDefault;
 
       document.getElementById("manualSummaryText").textContent = t.manualSummary;
       document.getElementById("manualHintText").textContent = t.manualHint;
@@ -2540,6 +2754,18 @@
       document.getElementById("lblFoundMat").textContent = t.foundMat;
       document.getElementById("lblFinishMat").textContent = t.finishMat;
       document.getElementById("lblCur").textContent = t.cur;
+
+      // ОТКОСЫ И ПРИМЕЧАНИЕ
+      document.getElementById("secSlopes").textContent = t.secSlopes;
+      document.getElementById("slopesHint").innerHTML = t.slopesHint;
+      document.getElementById("newSlopeName").placeholder = t.slopePlaceholder;
+      document.getElementById("btnAddSlope").textContent = t.slopeBtnAdd;
+      document.getElementById("lblSlopesBanner").textContent = t.lblSlopesBanner;
+
+      document.getElementById("secNotes").textContent = t.secNotes;
+      document.getElementById("notesHint").textContent = t.notesHint;
+      document.getElementById("projectNoteInput").placeholder = t.notesPlaceholder;
+      renderNoteChips();
 
       document.getElementById("secCustomMat").textContent = t.secCustomMat;
       document.getElementById("customMatHint").textContent = t.customMatHint;
@@ -2679,22 +2905,16 @@
     function applyManualPrices() {
       MATERIAL_SPECS.masonry.grade = document.getElementById("mBrickGrade").value.trim();
       const normVal = parseFloat(document.getElementById("mBrickNorm").value);
-      if (!Number.isNaN(normVal) && normVal > 0) {
-        MATERIAL_SPECS.masonry.unitsPerM3 = normVal;
-      }
+      if (!Number.isNaN(normVal) && normVal > 0) MATERIAL_SPECS.masonry.unitsPerM3 = normVal;
 
       MATERIAL_SPECS.cement.grade = document.getElementById("mCementGrade").value.trim();
       MATERIAL_SPECS.cement.size = document.getElementById("mCementSize").value.trim();
-
       MATERIAL_SPECS.rebar.grade = document.getElementById("mRebarGrade").value.trim();
       MATERIAL_SPECS.rebar.size = document.getElementById("mRebarSize").value.trim();
-
       MATERIAL_SPECS.sand.grade = document.getElementById("mSandGrade").value.trim();
       MATERIAL_SPECS.sand.size = document.getElementById("mSandSize").value.trim();
-
       MATERIAL_SPECS.roof.grade = document.getElementById("mRoofGrade").value.trim();
       MATERIAL_SPECS.roof.size = document.getElementById("mRoofSize").value.trim();
-
       MATERIAL_SPECS.finish.grade = document.getElementById("mFinishGrade").value.trim();
       MATERIAL_SPECS.finish.size = document.getElementById("mFinishSize").value.trim();
 
@@ -2736,7 +2956,6 @@
       const curWallKey = document.getElementById("wallMat").value;
       rebuildSelectOptions();
       document.getElementById("wallMat").value = curWallKey;
-
       updateAll();
     }
 
@@ -2752,15 +2971,11 @@
       if (!Number.isNaN(fh) && fh >= 2.0 && fh <= 6.0) BUILDER_PARAMS.floorHeight = fh;
       if (!Number.isNaN(wt) && wt >= 0.1 && wt <= 1.0) {
         BUILDER_PARAMS.wallThickness = wt;
-        rooms.forEach(r => {
-          if (r.wallType === "outer_38") r.wallThickM = wt;
-        });
+        rooms.forEach(r => { if (r.wallType === "outer_38") r.wallThickM = wt; });
       }
       if (!Number.isNaN(pt) && pt >= 0.08 && pt <= 0.5) {
         BUILDER_PARAMS.partitionThickness = pt;
-        rooms.forEach(r => {
-          if (r.wallType === "part_12") r.wallThickM = pt;
-        });
+        rooms.forEach(r => { if (r.wallType === "part_12") r.wallThickM = pt; });
       }
       if (!Number.isNaN(sf) && sf >= 0 && sf <= 50) BUILDER_PARAMS.setbackFront = sf;
       if (!Number.isNaN(sb) && sb >= 0 && sb <= 50) BUILDER_PARAMS.setbackBack = sb;
@@ -2856,16 +3071,7 @@
         return;
       }
 
-      customMaterials.push({
-        id: nextCustomMatId++,
-        name,
-        grade,
-        size,
-        qty,
-        unit,
-        price
-      });
-
+      customMaterials.push({ id: nextCustomMatId++, name, grade, size, qty, unit, price });
       nameInp.value = "";
       gradeInp.value = "";
       sizeInp.value = "";
@@ -2876,13 +3082,9 @@
     function changeCustomMaterialQty(id, delta) {
       const idx = customMaterials.findIndex(m => m.id === id);
       if (idx === -1) return;
-      const currentQty = parseFloat(customMaterials[idx].qty) || 0;
-      const nextQty = Number((currentQty + delta).toFixed(2));
-      if (nextQty <= 0) {
-        customMaterials.splice(idx, 1);
-      } else {
-        customMaterials[idx].qty = nextQty;
-      }
+      const nextQty = Number(((parseFloat(customMaterials[idx].qty) || 0) + delta).toFixed(2));
+      if (nextQty <= 0) customMaterials.splice(idx, 1);
+      else customMaterials[idx].qty = nextQty;
       updateAll();
     }
 
@@ -2898,10 +3100,7 @@
     function renderCustomMaterialsList(cur) {
       const t = I18N[currentLang];
       const box = document.getElementById("customMatList");
-      if (!customMaterials.length) {
-        box.innerHTML = "";
-        return;
-      }
+      if (!customMaterials.length) { box.innerHTML = ""; return; }
       box.innerHTML = customMaterials.map(m => {
         const total = m.qty * m.price;
         const specTitle = formatMatLabelWithSpec(m.name, { grade: m.grade, size: m.size });
@@ -2930,9 +3129,8 @@
 
         ownerCompanyName = cfg.company_name || "";
         ownerPhone = cfg.phone || "";
-        if (cfg.support_url) {
-          supportUrl = String(cfg.support_url).trim();
-        } else if (cfg.support_username) {
+        if (cfg.support_url) supportUrl = String(cfg.support_url).trim();
+        else if (cfg.support_username) {
           const cleanUser = String(cfg.support_username).replace(/^@/, "").trim();
           if (cleanUser) supportUrl = `https://t.me/${cleanUser}`;
         }
@@ -2941,8 +3139,7 @@
         if (cfg.currency) {
           const code = String(cfg.currency).toUpperCase();
           ownerCurrencyCode = code;
-          const symbol = CURRENCY_CODE_TO_SYMBOL[code] || code;
-          ensureCurrencyOption(symbol);
+          ensureCurrencyOption(CURRENCY_CODE_TO_SYMBOL[code] || code);
           currencySwitchFactor = 1;
         }
       } catch (e) {
@@ -2956,26 +3153,14 @@
       selectedForemanRoomId = id;
       const idx = rooms.findIndex(r => r.id === id);
       if (idx === -1) return;
-
       const n = Math.max(1, rooms.length);
       const cols = n <= 2 ? n : (n <= 6 ? 2 : 3);
-
       let targetIdx = idx;
-      if (dir === "left") {
-        if (idx % cols > 0) targetIdx = idx - 1;
-        else if (idx > 0) targetIdx = idx - 1;
-      } else if (dir === "right") {
-        if (idx % cols < cols - 1 && idx + 1 < rooms.length) targetIdx = idx + 1;
-        else if (idx + 1 < rooms.length) targetIdx = idx + 1;
-      } else if (dir === "up") {
-        if (idx - cols >= 0) targetIdx = idx - cols;
-        else if (idx > 0) targetIdx = idx - 1;
-      } else if (dir === "down") {
-        if (idx + cols < rooms.length) targetIdx = idx + cols;
-        else if (idx + 1 < rooms.length) targetIdx = idx + 1;
-      }
-
-      if (targetIdx !== idx && targetIdx >= 0 && targetIdx < rooms.length) {
+      if (dir === "left") targetIdx = idx > 0 ? idx - 1 : idx;
+      else if (dir === "right") targetIdx = idx + 1 < rooms.length ? idx + 1 : idx;
+      else if (dir === "up") targetIdx = idx - cols >= 0 ? idx - cols : (idx > 0 ? idx - 1 : idx);
+      else if (dir === "down") targetIdx = idx + cols < rooms.length ? idx + cols : (idx + 1 < rooms.length ? idx + 1 : idx);
+      if (targetIdx !== idx) {
         const temp = rooms[idx];
         rooms[idx] = rooms[targetIdx];
         rooms[targetIdx] = temp;
@@ -2986,20 +3171,15 @@
     function moveForemanSelected(dir) {
       const sel = document.getElementById("foremanRoomSelect");
       const id = sel ? parseInt(sel.value, 10) : selectedForemanRoomId;
-      if (!Number.isNaN(id)) {
-        moveRoomDirection(id, dir);
-      }
+      if (!Number.isNaN(id)) moveRoomDirection(id, dir);
     }
 
     function changeRoomCount(id, delta) {
       const idx = rooms.findIndex(r => r.id === id);
       if (idx === -1) return;
       const nextVal = rooms[idx].count + delta;
-      if (nextVal <= 0) {
-        if (rooms.length > 1) rooms.splice(idx, 1);
-      } else {
-        rooms[idx].count = nextVal;
-      }
+      if (nextVal <= 0) { if (rooms.length > 1) rooms.splice(idx, 1); }
+      else rooms[idx].count = nextVal;
       updateAll();
     }
 
@@ -3051,45 +3231,24 @@
     function removeRoom(id) {
       if (rooms.length <= 1) return;
       rooms = rooms.filter(r => r.id !== id);
-      if (selectedForemanRoomId === id && rooms.length > 0) {
-        selectedForemanRoomId = rooms[0].id;
-      }
+      if (selectedForemanRoomId === id && rooms.length > 0) selectedForemanRoomId = rooms[0].id;
       updateAll();
     }
 
     function addRoom() {
       const inp = document.getElementById("newRoomName");
-      const lenInp = document.getElementById("newRoomLen");
-      const widInp = document.getElementById("newRoomWid");
-      const wallTypeSel = document.getElementById("newRoomWallType");
-      const wallThickInp = document.getElementById("newRoomWallThick");
-
       const name = inp.value.trim();
       if (!name) return;
-
-      const lVal = parseFloat(lenInp.value);
-      const wVal = parseFloat(widInp.value);
+      const lVal = parseFloat(document.getElementById("newRoomLen").value);
+      const wVal = parseFloat(document.getElementById("newRoomWid").value);
       const lengthM = (!Number.isNaN(lVal) && lVal >= 0.5 && lVal <= 50) ? Number(lVal.toFixed(2)) : 4.0;
       const widthM = (!Number.isNaN(wVal) && wVal >= 0.5 && wVal <= 50) ? Number(wVal.toFixed(2)) : 3.5;
-
-      const wtVal = parseFloat(wallThickInp.value);
+      const wtVal = parseFloat(document.getElementById("newRoomWallThick").value);
       const wallThickM = (!Number.isNaN(wtVal) && wtVal >= 0.05 && wtVal <= 1.2) ? Number(wtVal.toFixed(2)) : BUILDER_PARAMS.wallThickness;
-      const wallType = wallTypeSel ? wallTypeSel.value : "outer_38";
-
+      const wallType = document.getElementById("newRoomWallType")?.value || "outer_38";
       const color = COLOR_PALETTE[rooms.length % COLOR_PALETTE.length];
       const newId = nextRoomId++;
-      rooms.push({
-        id: newId,
-        key: `custom_${newId}`,
-        count: 1,
-        lengthM,
-        widthM,
-        wallType,
-        wallThickM,
-        color,
-        customName: name,
-        customDesc: I18N[currentLang].customRoomDesc
-      });
+      rooms.push({ id: newId, key: `custom_${newId}`, count: 1, lengthM, widthM, wallType, wallThickM, color, customName: name, customDesc: I18N[currentLang].customRoomDesc });
       selectedForemanRoomId = newId;
       inp.value = "";
       updateAll();
@@ -3099,26 +3258,17 @@
       const t = I18N[currentLang];
       const box = document.getElementById("roomList");
       const sel = document.getElementById("foremanRoomSelect");
-
-      if (!rooms.some(r => r.id === selectedForemanRoomId) && rooms.length > 0) {
-        selectedForemanRoomId = rooms[0].id;
-      }
-
+      if (!rooms.some(r => r.id === selectedForemanRoomId) && rooms.length > 0) selectedForemanRoomId = rooms[0].id;
       if (sel) {
         sel.innerHTML = rooms.map(r => `<option value="${r.id}">${escapeXml(getRoomDisplayName(r))}</option>`).join("");
         sel.value = String(selectedForemanRoomId);
       }
-
       box.innerHTML = rooms.map((r) => {
         const displayName = getRoomDisplayName(r);
         const areaM2 = getRoomAreaM2(r);
         const currentType = r.wallType || "outer_38";
         const currentThick = typeof r.wallThickM === "number" ? r.wallThickM : BUILDER_PARAMS.wallThickness;
-
-        const wallOptsHtml = Object.entries(t.wallTypes).map(([k, lbl]) => {
-          return `<option value="${k}" ${k === currentType ? "selected" : ""}>${escapeXml(lbl)}</option>`;
-        }).join("");
-
+        const wallOptsHtml = Object.entries(t.wallTypes).map(([k, lbl]) => `<option value="${k}" ${k === currentType ? "selected" : ""}>${escapeXml(lbl)}</option>`).join("");
         return `
           <div class="room-item">
             <div class="room-top-row">
@@ -3127,27 +3277,9 @@
                 <span class="room-title-text">${escapeXml(displayName)}</span>
               </div>
               <div class="room-dims-wrap">
-                <input
-                  type="number"
-                  class="room-dim-input"
-                  min="0.5"
-                  max="50"
-                  step="0.1"
-                  value="${r.lengthM}"
-                  title="Длина, м"
-                  oninput="changeRoomDim(${r.id}, 'lengthM', this.value)"
-                />
+                <input type="number" class="room-dim-input" min="0.5" max="50" step="0.1" value="${r.lengthM}" title="Длина, м" oninput="changeRoomDim(${r.id}, 'lengthM', this.value)" />
                 <span class="room-dim-sep">×</span>
-                <input
-                  type="number"
-                  class="room-dim-input"
-                  min="0.5"
-                  max="50"
-                  step="0.1"
-                  value="${r.widthM}"
-                  title="Ширина, м"
-                  oninput="changeRoomDim(${r.id}, 'widthM', this.value)"
-                />
+                <input type="number" class="room-dim-input" min="0.5" max="50" step="0.1" value="${r.widthM}" title="Ширина, м" oninput="changeRoomDim(${r.id}, 'widthM', this.value)" />
                 <span class="room-area-badge">${areaM2} м²</span>
               </div>
               <div class="qty-controls">
@@ -3161,22 +3293,10 @@
                 ${rooms.length > 1 ? `<button type="button" class="del-btn" onclick="removeRoom(${r.id})">×</button>` : ""}
               </div>
             </div>
-
             <div class="room-wall-row">
               <span class="room-wall-label">${escapeXml(t.wallTypeLabel)}</span>
-              <select class="room-wall-select" onchange="changeRoomWallType(${r.id}, this.value)">
-                ${wallOptsHtml}
-              </select>
-              <input
-                type="number"
-                class="room-wall-thick-input"
-                min="0.05"
-                max="1.2"
-                step="0.01"
-                value="${currentThick}"
-                title="Толщина стены, м"
-                oninput="changeRoomWallThick(${r.id}, this.value)"
-              />
+              <select class="room-wall-select" onchange="changeRoomWallType(${r.id}, this.value)">${wallOptsHtml}</select>
+              <input type="number" class="room-wall-thick-input" min="0.05" max="1.2" step="0.01" value="${currentThick}" title="Толщина стены, м" oninput="changeRoomWallThick(${r.id}, this.value)" />
               <span class="room-dim-sep">м</span>
             </div>
           </div>
@@ -3190,9 +3310,7 @@
 
     function setLineTotalText(elId, qtyText, sumValue, cur, t) {
       const el = document.getElementById(elId);
-      if (el) {
-        el.textContent = t.lineTotalFmt(qtyText, `${fmtNum(sumValue)} ${cur}`);
-      }
+      if (el) el.textContent = t.lineTotalFmt(qtyText, `${fmtNum(sumValue)} ${cur}`);
     }
 
     function updateAll() {
@@ -3210,11 +3328,11 @@
       const mult = currencySwitchFactor;
 
       renderCustomMaterialsList(cur);
+      renderSlopesList(cur, mult);
 
       const expandedRooms = [];
       let totalRoomsQty = 0;
       let roomNumCounter = 0;
-
       rooms.forEach(r => {
         const baseName = getRoomDisplayName(r);
         const desc = getRoomDisplayDesc(r);
@@ -3226,37 +3344,19 @@
         for (let i = 1; i <= r.count; i++) {
           const label = r.count > 1 ? `${baseName} ${i}` : baseName;
           const ordinal = corridor ? "" : t.roomOrdinal(++roomNumCounter);
-          expandedRooms.push({
-            roomId: r.id,
-            title: label,
-            ordinal,
-            isCorridor: corridor,
-            color: r.color,
-            area: areaPerOne,
-            lengthM: r.lengthM,
-            widthM: r.widthM,
-            wallType,
-            wallThickM,
-            desc
-          });
+          expandedRooms.push({ roomId: r.id, title: label, ordinal, isCorridor: corridor, color: r.color, area: areaPerOne, lengthM: r.lengthM, widthM: r.widthM, wallType, wallThickM, desc });
         }
       });
 
       const dims = computeHouseDimensionsFromRooms(expandedRooms, plotW, plotL, floors, BUILDER_PARAMS.wallThickness);
-      const hw = dims.hw;
-      const hl = dims.hl;
+      const hw = dims.hw, hl = dims.hl;
       const actualFootprint = Math.round(hw * hl);
       const actualTotalArea = Math.round(actualFootprint * floors);
 
       const warnBox = document.getElementById("fitWarningBox");
       if (warnBox) {
-        if (!dims.fitsOnPlot) {
-          warnBox.style.display = "block";
-          warnBox.textContent = t.fitWarning(hw, hl, dims.maxBuildableW, dims.maxBuildableL);
-        } else {
-          warnBox.style.display = "none";
-          warnBox.textContent = "";
-        }
+        if (!dims.fitsOnPlot) { warnBox.style.display = "block"; warnBox.textContent = t.fitWarning(hw, hl, dims.maxBuildableW, dims.maxBuildableL); }
+        else { warnBox.style.display = "none"; warnBox.textContent = ""; }
       }
 
       const wallInfo = BASE_RATES.wall[wallKey];
@@ -3266,12 +3366,10 @@
 
       const perimeter = 2 * (hw + hl);
       const totalWallHeight = floors * BUILDER_PARAMS.floorHeight;
-
       const outerWallAreaM2 = perimeter * totalWallHeight * 0.82;
       const outerWallVolM3 = outerWallAreaM2 * BUILDER_PARAMS.wallThickness;
 
-      let innerPartitionsAreaM2 = 0;
-      let innerPartitionsVolM3 = 0;
+      let innerPartitionsAreaM2 = 0, innerPartitionsVolM3 = 0;
       expandedRooms.forEach(rm => {
         const sharedLen = (rm.lengthM + rm.widthM) * 0.9;
         const rmWallArea = sharedLen * BUILDER_PARAMS.floorHeight;
@@ -3281,7 +3379,6 @@
 
       const wallAreaNet = Math.max(24, Math.round(outerWallAreaM2 + innerPartitionsAreaM2));
       const wallVolNetM3 = Number((outerWallVolM3 + innerPartitionsVolM3).toFixed(1));
-
       const roofM2 = Math.ceil(actualFootprint * 1.25);
 
       const unitsPerM3 = Math.max(1, parseFloat(MATERIAL_SPECS.masonry.unitsPerM3) || 394);
@@ -3293,7 +3390,6 @@
 
       const wallQty = Math.ceil(wallVolNetM3 * unitsPerM3 * 1.07);
 
-      // Расчёт бетона Д×Ш×В
       const concLen = Math.max(0, parseFloat(document.getElementById("concLen").value) || 0);
       const concWid = Math.max(0, parseFloat(document.getElementById("concWid").value) || 0);
       const concHei = Math.max(0, parseFloat(document.getElementById("concHei").value) || 0);
@@ -3303,17 +3399,26 @@
       const concSum = concVolM3 * concPrice * mult;
 
       const concAutoEl = document.getElementById("concAutoCalcInfo");
-      if (concAutoEl) {
-        concAutoEl.textContent = `${concLen} × ${concWid} × ${concHei} м × ${concQty} шт = ${concVolM3} м³ бетона → ${fmtNum(concSum)} ${cur}`;
-      }
+      if (concAutoEl) concAutoEl.textContent = `${concLen} × ${concWid} × ${concHei} м × ${concQty} шт = ${concVolM3} м³ бетона → ${fmtNum(concSum)} ${cur}`;
       const concBannerEl = document.getElementById("concVolBanner");
-      if (concBannerEl) {
-        concBannerEl.textContent = `${concVolM3} ${t.unitM3}`;
-      }
+      if (concBannerEl) concBannerEl.textContent = `${concVolM3} ${t.unitM3}`;
 
-      const cementBags = Math.ceil(
-        (actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallVolNetM3 * 0.35) * 7 * foundInfo.cementMult
-      );
+      // ИТОГИ ПО ОТКОСАМ
+      let totalSlopesLm = 0, totalSlopesM2 = 0, totalSlopesMatSum = 0, totalSlopesWorkSum = 0;
+      slopeItems.forEach(s => {
+        const lm = (2 * s.heightM + s.widthM) * s.qty;
+        totalSlopesLm += lm;
+        totalSlopesM2 += lm * s.depthM;
+        totalSlopesMatSum += lm * s.matPricePerLm * mult;
+        totalSlopesWorkSum += lm * s.workPricePerLm * mult;
+      });
+      totalSlopesLm = Number(totalSlopesLm.toFixed(2));
+      totalSlopesM2 = Number(totalSlopesM2.toFixed(2));
+
+      const slopesBannerEl = document.getElementById("slopesVolBanner");
+      if (slopesBannerEl) slopesBannerEl.textContent = `${totalSlopesLm} ${t.slopeUnitLm} / ${totalSlopesM2} ${t.unitM2}`;
+
+      const cementBags = Math.ceil((actualFootprint * 0.14 * (floors === 2 ? 1.25 : 1.0) + wallVolNetM3 * 0.35) * 7 * foundInfo.cementMult);
       const rebarKg = Math.ceil(actualFootprint * 11.5 * (floors === 2 ? 1.2 : 1.0) * foundInfo.rebarMult);
       const sandM3 = Math.ceil(actualFootprint * 0.28 + wallVolNetM3 * 0.22);
       const finishM2 = Math.ceil(actualTotalArea * 2.4);
@@ -3351,65 +3456,38 @@
         [formatMatLabelWithSpec(t.matNames.rebar, MATERIAL_SPECS.rebar), `${fmtNum(rebarKg)} ${t.unitKg}`, sumRebarMat],
         [formatMatLabelWithSpec(t.matNames.sand, MATERIAL_SPECS.sand), `${fmtNum(sandM3)} ${t.unitM3}`, sumSandMat],
         [formatMatLabelWithSpec(t.matNames[`roof_${roofKey}`], MATERIAL_SPECS.roof), `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofMat],
-        [formatMatLabelWithSpec(t.matNames[`finish_${finishKey}`], MATERIAL_SPECS.finish), `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishMat]
+        [formatMatLabelWithSpec(t.matNames[`finish_${finishKey}`], MATERIAL_SPECS.finish), `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishMat],
+        [t.slopeMatRowPrefix, `${totalSlopesLm} ${t.slopeUnitLm} (${totalSlopesM2} ${t.unitM2})`, totalSlopesMatSum]
       ];
 
       customMaterials.forEach(cm => {
-        const cmTitle = formatMatLabelWithSpec(cm.name, { grade: cm.grade, size: cm.size });
-        matRows.push([cmTitle, `${formatQtyVal(cm.qty)} ${cm.unit}`, cm.qty * cm.price]);
+        matRows.push([formatMatLabelWithSpec(cm.name, { grade: cm.grade, size: cm.size }), `${formatQtyVal(cm.qty)} ${cm.unit}`, cm.qty * cm.price]);
       });
 
       const materialsTotal = matRows.reduce((acc, item) => acc + item[2], 0);
 
       const foundRate = foundKey === "slab" ? LABOR_RATES.foundPerM2.slab : LABOR_RATES.foundPerM2.strip;
-      const wallRate = wallKey === "gasblock"
-        ? LABOR_RATES.wallPerM2.gasblock
-        : (wallKey === "cinderblock" ? LABOR_RATES.wallPerM2.cinderblock : LABOR_RATES.wallPerM2.brick);
-      const roofRate = roofKey === "corrugated"
-        ? LABOR_RATES.roofPerM2.corrugated
-        : (roofKey === "soft_roof" ? LABOR_RATES.roofPerM2.soft_roof : LABOR_RATES.roofPerM2.metal_tile);
+      const wallRate = wallKey === "gasblock" ? LABOR_RATES.wallPerM2.gasblock : (wallKey === "cinderblock" ? LABOR_RATES.wallPerM2.cinderblock : LABOR_RATES.wallPerM2.brick);
+      const roofRate = roofKey === "corrugated" ? LABOR_RATES.roofPerM2.corrugated : (roofKey === "soft_roof" ? LABOR_RATES.roofPerM2.soft_roof : LABOR_RATES.roofPerM2.metal_tile);
       const finishRate = finishKey === "comfort" ? LABOR_RATES.finishPerM2.comfort : LABOR_RATES.finishPerM2.standard;
 
-      const sumFoundWork = actualFootprint * foundRate * mult;
-      const sumWallWork = wallAreaNet * wallRate * mult;
-      const sumRoofWork = roofM2 * roofRate * mult;
-      const sumFinishWork = finishM2 * finishRate * mult;
-
       const laborRows = [
-        [t.laborNames.found, `${fmtNum(actualFootprint)} ${t.unitM2}`, sumFoundWork],
-        [t.laborNames.wall, `${fmtNum(wallAreaNet)} ${t.unitM2} / ${wallVolNetM3} ${t.unitM3}`, sumWallWork],
-        [t.laborNames.roof, `${fmtNum(roofM2)} ${t.unitM2}`, sumRoofWork],
-        [t.laborNames.finish, `${fmtNum(finishM2)} ${t.unitM2}`, sumFinishWork]
+        [t.laborNames.found, `${fmtNum(actualFootprint)} ${t.unitM2}`, actualFootprint * foundRate * mult],
+        [t.laborNames.wall, `${fmtNum(wallAreaNet)} ${t.unitM2} / ${wallVolNetM3} ${t.unitM3}`, wallAreaNet * wallRate * mult],
+        [t.laborNames.roof, `${fmtNum(roofM2)} ${t.unitM2}`, roofM2 * roofRate * mult],
+        [t.laborNames.finish, `${fmtNum(finishM2)} ${t.unitM2}`, finishM2 * finishRate * mult],
+        [t.slopeWorkRowPrefix, `${totalSlopesLm} ${t.slopeUnitLm}`, totalSlopesWorkSum]
       ];
       const laborTotal = laborRows.reduce((acc, item) => acc + item[2], 0);
-
       const grandTotal = materialsTotal + laborTotal;
 
       document.getElementById("matTableBody").innerHTML =
-        matRows.map(([name, qty, sum]) => `
-          <tr>
-            <td>${escapeXml(name)}</td>
-            <td class="num">${escapeXml(qty)}</td>
-            <td class="num">${fmtNum(sum)} ${escapeXml(cur)}</td>
-          </tr>
-        `).join("") +
-        `<tr class="subtotal-row">
-          <td colspan="2">${t.subtotalMat}</td>
-          <td class="num">${fmtNum(materialsTotal)} ${escapeXml(cur)}</td>
-        </tr>`;
+        matRows.map(([name, qty, sum]) => `<tr><td>${escapeXml(name)}</td><td class="num">${escapeXml(qty)}</td><td class="num">${fmtNum(sum)} ${escapeXml(cur)}</td></tr>`).join("") +
+        `<tr class="subtotal-row"><td colspan="2">${t.subtotalMat}</td><td class="num">${fmtNum(materialsTotal)} ${escapeXml(cur)}</td></tr>`;
 
       document.getElementById("laborTableBody").innerHTML =
-        laborRows.map(([name, vol, sum]) => `
-          <tr>
-            <td>${escapeXml(name)}</td>
-            <td class="num">${escapeXml(vol)}</td>
-            <td class="num">${fmtNum(sum)} ${escapeXml(cur)}</td>
-          </tr>
-        `).join("") +
-        `<tr class="subtotal-row">
-          <td colspan="2">${t.subtotalLabor}</td>
-          <td class="num">${fmtNum(laborTotal)} ${escapeXml(cur)}</td>
-        </tr>`;
+        laborRows.map(([name, vol, sum]) => `<tr><td>${escapeXml(name)}</td><td class="num">${escapeXml(vol)}</td><td class="num">${fmtNum(sum)} ${escapeXml(cur)}</td></tr>`).join("") +
+        `<tr class="subtotal-row"><td colspan="2">${t.subtotalLabor}</td><td class="num">${fmtNum(laborTotal)} ${escapeXml(cur)}</td></tr>`;
 
       document.getElementById("houseDimInfo").innerText = t.houseDimInfo(hw, hl, actualTotalArea, plotW, plotL, floors);
       document.getElementById("totalRoomsCount").innerText = t.roomsCountUnit(totalRoomsQty);
@@ -3418,296 +3496,162 @@
       document.getElementById("laborTotalRow").innerText = `${fmtNum(laborTotal)} ${cur}`;
       document.getElementById("grandTotal").innerText = `${fmtNum(grandTotal)} ${cur}`;
 
+      // ПРИМЕЧАНИЕ ПРЕВЬЮ
+      const projectNote = (document.getElementById("projectNoteInput")?.value || "").trim();
+      const notePreviewEl = document.getElementById("notePreviewBox");
+      if (notePreviewEl) {
+        if (projectNote) {
+          notePreviewEl.style.display = "block";
+          notePreviewEl.textContent = `${t.noteExportLabel}\n${projectNote}`;
+        } else {
+          notePreviewEl.style.display = "none";
+          notePreviewEl.textContent = "";
+        }
+      }
+
       drawPlanSvg(plotW, plotL, hw, hl, actualFootprint, floors, expandedRooms, t);
       updateHousePhotoView(hw, hl, floors, t.walls[wallKey], t.roofs[roofKey], t.floorShort(floors), wallInfo, roofInfo, t);
       renderRoomsGallery(expandedRooms, t);
 
       const matText = matRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
       const laborText = laborRows.map(([n, q, s]) => `• ${n}: ${q} — ${fmtNum(s)} ${cur}`).join("\n");
+      const noteBlock = projectNote ? `\n\n${t.noteExportLabel}\n${projectNote}` : "";
 
       latestEstimate = {
         total: Math.round(grandTotal),
         materialsTotal: Math.round(materialsTotal),
         laborTotal: Math.round(laborTotal),
+        note: projectNote,
         text:
           `${t.exportPlot(plotW, plotL, hw, hl, actualTotalArea, floors)}\n` +
           `${t.exportRooms(totalRoomsQty, expandedRooms.map(x => `${x.ordinal ? x.ordinal + " " : ""}${x.title} (${x.lengthM}×${x.widthM} м, ${x.area} м², ${t.wallShortTag(x.wallType, x.wallThickM)})`).join(", "))}\n\n` +
           `${t.exportMatHeader}\n${matText}\n${t.subtotalMat}: ${fmtNum(materialsTotal)} ${cur}\n\n` +
           `${t.exportLaborHeader}\n${laborText}\n${t.subtotalLabor}: ${fmtNum(laborTotal)} ${cur}\n\n` +
-          `${t.exportGrandTotal}: ${fmtNum(grandTotal)} ${cur}`
+          `${t.exportGrandTotal}: ${fmtNum(grandTotal)} ${cur}${noteBlock}`
       };
     }
 
     function drawDoorSymbol(x, y, span, orient) {
       if (orient === "h") {
-        return `
-          <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/>
-          <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.85).toFixed(1)}" y2="${(y - span * 0.5).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/>
-          <path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.85).toFixed(1)} ${(y - span * 0.5).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>
-        `;
+        return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.85).toFixed(1)}" y2="${(y - span * 0.5).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/><path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.85).toFixed(1)} ${(y - span * 0.5).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>`;
       }
-      return `
-        <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + span).toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/>
-        <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.5).toFixed(1)}" y2="${(y + span * 0.85).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/>
-        <path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.5).toFixed(1)} ${(y + span * 0.85).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>
-      `;
+      return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + span).toFixed(1)}" stroke="#ffffff" stroke-width="4.2"/><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + span * 0.5).toFixed(1)}" y2="${(y + span * 0.85).toFixed(1)}" stroke="#b45309" stroke-width="1.5"/><path d="M ${x.toFixed(1)} ${y.toFixed(1)} A ${span} ${span} 0 0 1 ${(x + span * 0.5).toFixed(1)} ${(y + span * 0.85).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="0.95" stroke-dasharray="2,2"/>`;
     }
 
     function drawWindowSymbol(x, y, len, orient, labelText) {
-      if (orient === "top") {
-        return `
-          <rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
-          <line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-          ${labelText ? `<text x="${x.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#0369a1">${escapeXml(labelText)}</text>` : ""}
-        `;
-      }
-      if (orient === "bottom") {
-        return `
-          <rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
-          <line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-        `;
-      }
-      if (orient === "left") {
-        return `
-          <rect x="${(x - 2.6).toFixed(1)}" y="${(y - len / 2).toFixed(1)}" width="5.2" height="${len.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
-          <line x1="${(x - 2.6).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 2.6).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-        `;
-      }
-      return `
-        <rect x="${(x - 2.6).toFixed(1)}" y="${(y - len / 2).toFixed(1)}" width="5.2" height="${len.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/>
-        <line x1="${(x - 2.6).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 2.6).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0284c7" stroke-width="1"/>
-      `;
+      if (orient === "top") return `<rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/><line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>${labelText ? `<text x="${x.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#0369a1">${escapeXml(labelText)}</text>` : ""}`;
+      if (orient === "bottom") return `<rect x="${(x - len / 2).toFixed(1)}" y="${(y - 2.6).toFixed(1)}" width="${len.toFixed(1)}" height="5.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/><line x1="${x.toFixed(1)}" y1="${(y - 2.6).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 2.6).toFixed(1)}" stroke="#0284c7" stroke-width="1"/>`;
+      return `<rect x="${(x - 2.6).toFixed(1)}" y="${(y - len / 2).toFixed(1)}" width="5.2" height="${len.toFixed(1)}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.35"/><line x1="${(x - 2.6).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 2.6).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0284c7" stroke-width="1"/>`;
     }
 
     function drawPlanSvg(plotW, plotL, hw, hl, actualFootprint, floors, expandedRooms, t) {
       const svg = document.getElementById("planSvg");
-      const W = 380;
-      const H = 348;
-
-      const padLeft = 42;
-      const padRight = 32;
-      const padTop = 38;
-      const padBottom = 46;
-
-      const availW = W - padLeft - padRight;
-      const availH = H - padTop - padBottom;
+      const W = 380, H = 348, padLeft = 42, padRight = 32, padTop = 38, padBottom = 46;
+      const availW = W - padLeft - padRight, availH = H - padTop - padBottom;
       const plotScale = Math.min(availW / Math.max(1, plotW), availH / Math.max(1, plotL));
-
-      const pw = Math.max(104, plotW * plotScale);
-      const ph = Math.max(104, plotL * plotScale);
-      const px = padLeft + (availW - pw) / 2;
-      const py = padTop + (availH - ph) / 2;
-
+      const pw = Math.max(104, plotW * plotScale), ph = Math.max(104, plotL * plotScale);
+      const px = padLeft + (availW - pw) / 2, py = padTop + (availH - ph) / 2;
       const dw = Math.min(pw * 0.86, Math.max(96, (hw / Math.max(1, plotW)) * pw));
       const dh = Math.min(ph * 0.82, Math.max(84, (hl / Math.max(1, plotL)) * ph));
-      const dx = px + (pw - dw) / 2;
-      const dy = py + (ph - dh) / 2;
+      const dx = px + (pw - dw) / 2, dy = py + (ph - dh) / 2;
 
-      const sLeft = BUILDER_PARAMS.setbackLeft.toFixed(1);
-      const sRight = BUILDER_PARAMS.setbackRight.toFixed(1);
-      const sBack = BUILDER_PARAMS.setbackBack.toFixed(1);
-      const sFront = BUILDER_PARAMS.setbackFront.toFixed(1);
+      const sLeft = BUILDER_PARAMS.setbackLeft.toFixed(1), sRight = BUILDER_PARAMS.setbackRight.toFixed(1);
+      const sBack = BUILDER_PARAMS.setbackBack.toFixed(1), sFront = BUILDER_PARAMS.setbackFront.toFixed(1);
 
       let gridLines = "";
-      const stepX = pw / Math.max(2, plotW);
-      const stepY = ph / Math.max(2, plotL);
+      const stepX = pw / Math.max(2, plotW), stepY = ph / Math.max(2, plotL);
       if (stepX >= 6 && stepY >= 6) {
-        for (let gx = px + stepX; gx < px + pw - 1; gx += stepX) {
-          gridLines += `<line x1="${gx.toFixed(1)}" y1="${py}" x2="${gx.toFixed(1)}" y2="${py + ph}" stroke="#bbf7d0" stroke-width="0.6"/>`;
-        }
-        for (let gy = py + stepY; gy < py + ph - 1; gy += stepY) {
-          gridLines += `<line x1="${px}" y1="${gy.toFixed(1)}" x2="${px + pw}" y2="${gy.toFixed(1)}" stroke="#bbf7d0" stroke-width="0.6"/>`;
-        }
+        for (let gx = px + stepX; gx < px + pw - 1; gx += stepX) gridLines += `<line x1="${gx.toFixed(1)}" y1="${py}" x2="${gx.toFixed(1)}" y2="${py + ph}" stroke="#bbf7d0" stroke-width="0.6"/>`;
+        for (let gy = py + stepY; gy < py + ph - 1; gy += stepY) gridLines += `<line x1="${px}" y1="${gy.toFixed(1)}" x2="${px + pw}" y2="${gy.toFixed(1)}" stroke="#bbf7d0" stroke-width="0.6"/>`;
       }
 
       const midY = dy + dh / 2;
-
       const setbacksSvg = `
         <line x1="${px.toFixed(1)}" y1="${midY.toFixed(1)}" x2="${dx.toFixed(1)}" y2="${midY.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
-        <line x1="${px.toFixed(1)}" y1="${(midY - 3).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(midY + 3).toFixed(1)}" stroke="#dc2626" stroke-width="1.2"/>
-        <line x1="${dx.toFixed(1)}" y1="${(midY - 3).toFixed(1)}" x2="${dx.toFixed(1)}" y2="${(midY + 3).toFixed(1)}" stroke="#dc2626" stroke-width="1.2"/>
         <text x="${((px + dx) / 2).toFixed(1)}" y="${(midY - 4).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackSide(sLeft))}</text>
-
         <line x1="${(dx + dw).toFixed(1)}" y1="${midY.toFixed(1)}" x2="${(px + pw).toFixed(1)}" y2="${midY.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
-        <line x1="${(dx + dw).toFixed(1)}" y1="${(midY - 3).toFixed(1)}" x2="${(dx + dw).toFixed(1)}" y2="${(midY + 3).toFixed(1)}" stroke="#dc2626" stroke-width="1.2"/>
-        <line x1="${(px + pw).toFixed(1)}" y1="${(midY - 3).toFixed(1)}" x2="${(px + pw).toFixed(1)}" y2="${(midY + 3).toFixed(1)}" stroke="#dc2626" stroke-width="1.2"/>
         <text x="${((dx + dw + px + pw) / 2).toFixed(1)}" y="${(midY - 4).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackSide(sRight))}</text>
-
         <line x1="${(dx + dw * 0.14).toFixed(1)}" y1="${py.toFixed(1)}" x2="${(dx + dw * 0.14).toFixed(1)}" y2="${dy.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
         <text x="${(dx + dw * 0.14 + 4).toFixed(1)}" y="${((py + dy) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackBack(sBack))}</text>
-
         <line x1="${(dx + dw * 0.85).toFixed(1)}" y1="${(dy + dh).toFixed(1)}" x2="${(dx + dw * 0.85).toFixed(1)}" y2="${(py + ph).toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
         <text x="${(dx + dw * 0.85 + 4).toFixed(1)}" y="${((dy + dh + py + ph) / 2 + 3).toFixed(1)}" text-anchor="start" font-size="7.5" font-weight="800" fill="#b91c1c">${escapeXml(t.setbackFront(sFront))}</text>
       `;
 
       const { activeList, cols, rowsCount } = buildRoomGrid(expandedRooms, floors);
-
-      const colWeights = [];
-      for (let c = 0; c < cols; c++) {
-        let wMax = 0;
-        for (let r = 0; r < rowsCount; r++) {
-          const rm = activeList[r * cols + c];
-          if (rm) wMax = Math.max(wMax, Math.max(1.0, parseFloat(rm.lengthM) || 3.5));
-        }
-        colWeights.push(wMax || 1);
-      }
+      const colWeights = [], rowWeights = [];
+      for (let c = 0; c < cols; c++) { let wMax = 0; for (let r = 0; r < rowsCount; r++) { const rm = activeList[r * cols + c]; if (rm) wMax = Math.max(wMax, Math.max(1.0, parseFloat(rm.lengthM) || 3.5)); } colWeights.push(wMax || 1); }
+      for (let r = 0; r < rowsCount; r++) { let hMax = 0; for (let c = 0; c < cols; c++) { const rm = activeList[r * cols + c]; if (rm) hMax = Math.max(hMax, Math.max(1.0, parseFloat(rm.widthM) || 3.0)); } rowWeights.push(hMax || 1); }
       const sumColW = colWeights.reduce((a, b) => a + b, 0) || 1;
-
-      const rowWeights = [];
-      for (let r = 0; r < rowsCount; r++) {
-        let hMax = 0;
-        for (let c = 0; c < cols; c++) {
-          const rm = activeList[r * cols + c];
-          if (rm) hMax = Math.max(hMax, Math.max(1.0, parseFloat(rm.widthM) || 3.0));
-        }
-        rowWeights.push(hMax || 1);
-      }
       const sumRowH = rowWeights.reduce((a, b) => a + b, 0) || 1;
 
-      let cells = "";
-      let internalDoors = "";
-      let windowsSvg = "";
-
-      const winLenH = Math.min(20, Math.max(12, dw * 0.15));
-      const winLenV = Math.min(18, Math.max(11, dh * 0.16));
+      let cells = "", internalDoors = "", windowsSvg = "";
+      const winLenH = Math.min(20, Math.max(12, dw * 0.15)), winLenV = Math.min(18, Math.max(11, dh * 0.16));
 
       let curY = dy;
       for (let r = 0; r < rowsCount; r++) {
         const ch = (rowWeights[r] / sumRowH) * dh;
         let curX = dx;
-
         for (let c = 0; c < cols; c++) {
           const cw = (colWeights[c] / sumColW) * dw;
           const idx = r * cols + c;
           const rm = activeList[idx];
-
           if (rm) {
             const titleLine = rm.ordinal ? `${rm.ordinal} ${rm.title}` : rm.title;
             const dimLabel = `${rm.lengthM}×${rm.widthM} (${rm.area} м²) • ${rm.wallThickM.toFixed(2)}м`;
-            const nameFont = activeList.length > 6 ? 7.2 : 8.3;
-            const dimFont = activeList.length > 6 ? 5.8 : 6.5;
             const isSelected = rm.roomId === selectedForemanRoomId;
             const isPartition = rm.wallType === "part_12" || rm.wallThickM <= 0.18;
             const wallStrokeW = isSelected ? 2.2 : (isPartition ? 0.95 : Math.min(2.6, Math.max(1.3, rm.wallThickM * 4.5)));
             const wallStrokeCol = isSelected ? "#1d4ed8" : (isPartition ? "#64748b" : "#1e293b");
             const wallDash = isPartition && !isSelected ? 'stroke-dasharray="3,1.5"' : "";
 
-            cells += `
-              <rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="${isSelected ? "0.26" : "0.15"}" stroke="${wallStrokeCol}" stroke-width="${wallStrokeW.toFixed(2)}" ${wallDash}/>
-              <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${nameFont}" font-weight="800" fill="#0f172a">${escapeXml(titleLine)}</text>
-              <text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${dimFont}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>
-            `;
+            cells += `<rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${rm.color}" fill-opacity="${isSelected ? "0.26" : "0.15"}" stroke="${wallStrokeCol}" stroke-width="${wallStrokeW.toFixed(2)}" ${wallDash}/>` +
+              `<text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 - 2).toFixed(1)}" text-anchor="middle" font-size="${activeList.length > 6 ? 7.2 : 8.3}" font-weight="800" fill="#0f172a">${escapeXml(titleLine)}</text>` +
+              `<text x="${(curX + cw / 2).toFixed(1)}" y="${(curY + ch / 2 + 8).toFixed(1)}" text-anchor="middle" font-size="${activeList.length > 6 ? 5.8 : 6.5}" font-weight="600" fill="#475569">${escapeXml(dimLabel)}</text>`;
 
             const doorSpan = Math.min(15, Math.max(9, Math.min(cw, ch) * 0.28));
-            if (c < cols - 1) {
-              internalDoors += drawDoorSymbol(curX + cw, curY + Math.max(4, ch * 0.35), doorSpan, "v");
-            } else if (r < rowsCount - 1) {
-              internalDoors += drawDoorSymbol(curX + Math.max(4, cw * 0.35), curY + ch, doorSpan, "h");
-            }
+            if (c < cols - 1) internalDoors += drawDoorSymbol(curX + cw, curY + Math.max(4, ch * 0.35), doorSpan, "v");
+            else if (r < rowsCount - 1) internalDoors += drawDoorSymbol(curX + Math.max(4, cw * 0.35), curY + ch, doorSpan, "h");
 
             if (!rm.isCorridor && ch >= 22 && cw >= 22) {
-              if (r === 0) {
-                windowsSvg += drawWindowSymbol(curX + cw * 0.5, dy, winLenH, "top", idx === 0 ? t.winTag : "");
-              } else if (r === rowsCount - 1) {
-                windowsSvg += drawWindowSymbol(curX + cw * 0.72, dy + dh, winLenH, "bottom", "");
-              }
-              if (c === 0) {
-                windowsSvg += drawWindowSymbol(dx, curY + ch * 0.5, winLenV, "left", "");
-              } else if (c === cols - 1) {
-                windowsSvg += drawWindowSymbol(dx + dw, curY + ch * 0.5, winLenV, "right", "");
-              }
+              if (r === 0) windowsSvg += drawWindowSymbol(curX + cw * 0.5, dy, winLenH, "top", idx === 0 ? t.winTag : "");
+              else if (r === rowsCount - 1) windowsSvg += drawWindowSymbol(curX + cw * 0.72, dy + dh, winLenH, "bottom", "");
+              if (c === 0) windowsSvg += drawWindowSymbol(dx, curY + ch * 0.5, winLenV, "left", "");
+              else if (c === cols - 1) windowsSvg += drawWindowSymbol(dx + dw, curY + ch * 0.5, winLenV, "right", "");
             }
           }
-
           curX += cw;
         }
-
         curY += ch;
       }
 
       const entryDoorW = Math.min(22, Math.max(14, dw * 0.15));
-      const entryDoorX = dx + dw * 0.55 - entryDoorW / 2;
-      const entryDoorY = dy + dh;
+      const entryDoorX = dx + dw * 0.55 - entryDoorW / 2, entryDoorY = dy + dh;
+      const entryDoorSvg = `<line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW).toFixed(1)}" y2="${entryDoorY.toFixed(1)}" stroke="#ffffff" stroke-width="4.8"/><line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW * 0.85).toFixed(1)}" y2="${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" stroke="#b45309" stroke-width="1.65"/><path d="M ${entryDoorX.toFixed(1)} ${entryDoorY.toFixed(1)} A ${entryDoorW} ${entryDoorW} 0 0 1 ${(entryDoorX + entryDoorW * 0.85).toFixed(1)} ${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1" stroke-dasharray="2.5,2"/><text x="${(entryDoorX + entryDoorW / 2).toFixed(1)}" y="${(entryDoorY + 10).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#92400e">${escapeXml(t.entryTag)} • ${escapeXml(t.doorTag)}</text>`;
 
-      const entryDoorSvg = `
-        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW).toFixed(1)}" y2="${entryDoorY.toFixed(1)}" stroke="#ffffff" stroke-width="4.8"/>
-        <line x1="${entryDoorX.toFixed(1)}" y1="${entryDoorY.toFixed(1)}" x2="${(entryDoorX + entryDoorW * 0.85).toFixed(1)}" y2="${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" stroke="#b45309" stroke-width="1.65"/>
-        <path d="M ${entryDoorX.toFixed(1)} ${entryDoorY.toFixed(1)} A ${entryDoorW} ${entryDoorW} 0 0 1 ${(entryDoorX + entryDoorW * 0.85).toFixed(1)} ${(entryDoorY - entryDoorW * 0.55).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1" stroke-dasharray="2.5,2"/>
-        <text x="${(entryDoorX + entryDoorW / 2).toFixed(1)}" y="${(entryDoorY + 10).toFixed(1)}" text-anchor="middle" font-size="6.8" font-weight="800" fill="#92400e">${escapeXml(t.entryTag)} • ${escapeXml(t.doorTag)}</text>
-      `;
-
-      const houseDimTopY = dy - 14;
-      const houseDimLeftX = dx - 11;
+      const houseDimTopY = dy - 14, houseDimLeftX = dx - 11;
       const outerStroke = Math.min(4.6, Math.max(2.6, BUILDER_PARAMS.wallThickness * 8.5));
+      const dimensionsSvg = `<line x1="${dx.toFixed(1)}" y1="${houseDimTopY.toFixed(1)}" x2="${(dx + dw).toFixed(1)}" y2="${houseDimTopY.toFixed(1)}" stroke="#0f172a" stroke-width="1"/><rect x="${(dx + dw / 2 - 24).toFixed(1)}" y="${(houseDimTopY - 9.5).toFixed(1)}" width="48" height="9" fill="#ffffff" rx="2"/><text x="${(dx + dw / 2).toFixed(1)}" y="${(houseDimTopY - 2.5).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0f172a">${hw.toFixed(1)} м</text><line x1="${houseDimLeftX.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${houseDimLeftX.toFixed(1)}" y2="${(dy + dh).toFixed(1)}" stroke="#0f172a" stroke-width="1"/><text x="${(houseDimLeftX - 4).toFixed(1)}" y="${(dy + dh / 2 + 3).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800" fill="#0f172a">${hl.toFixed(1)} м</text>`;
 
-      const dimensionsSvg = `
-        <line x1="${dx.toFixed(1)}" y1="${houseDimTopY.toFixed(1)}" x2="${(dx + dw).toFixed(1)}" y2="${houseDimTopY.toFixed(1)}" stroke="#0f172a" stroke-width="1"/>
-        <line x1="${(dx - 3).toFixed(1)}" y1="${(houseDimTopY + 3).toFixed(1)}" x2="${(dx + 3).toFixed(1)}" y2="${(houseDimTopY - 3).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>
-        <line x1="${(dx + dw - 3).toFixed(1)}" y1="${(houseDimTopY + 3).toFixed(1)}" x2="${(dx + dw + 3).toFixed(1)}" y2="${(houseDimTopY - 3).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>
-        <rect x="${(dx + dw / 2 - 24).toFixed(1)}" y="${(houseDimTopY - 9.5).toFixed(1)}" width="48" height="9" fill="#ffffff" rx="2"/>
-        <text x="${(dx + dw / 2).toFixed(1)}" y="${(houseDimTopY - 2.5).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0f172a">${hw.toFixed(1)} м</text>
+      const compassSvg = `<g transform="translate(${W - 22}, 22)"><circle cx="0" cy="0" r="10" fill="#f8fafc" stroke="#475569" stroke-width="1"/><polygon points="0,-7 3,2 0,0 -3,2" fill="#dc2626"/><polygon points="0,7 3,2 0,0 -3,2" fill="#94a3b8"/><text x="0" y="-12" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0f172a">N</text></g>`;
 
-        <line x1="${houseDimLeftX.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${houseDimLeftX.toFixed(1)}" y2="${(dy + dh).toFixed(1)}" stroke="#0f172a" stroke-width="1"/>
-        <line x1="${(houseDimLeftX - 3).toFixed(1)}" y1="${(dy + 3).toFixed(1)}" x2="${(houseDimLeftX + 3).toFixed(1)}" y2="${(dy - 3).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>
-        <line x1="${(houseDimLeftX - 3).toFixed(1)}" y1="${(dy + dh + 3).toFixed(1)}" x2="${(houseDimLeftX + 3).toFixed(1)}" y2="${(dy + dh - 3).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>
-        <text x="${(houseDimLeftX - 4).toFixed(1)}" y="${(dy + dh / 2 + 3).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800" fill="#0f172a">${hl.toFixed(1)} м</text>
-      `;
+      svg.innerHTML = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/><text x="12" y="16" font-size="9" font-weight="800" fill="#1e293b">${escapeXml(t.floorPlanTag(floors))}</text><text x="12" y="27" font-size="8.5" font-weight="700" fill="#15803d">${escapeXml(t.plotDim(plotW, plotL))} • ${escapeXml(t.houseDimLine(hw, hl))}</text>${compassSvg}<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="3" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>${gridLines}${setbacksSvg}<rect x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${dw.toFixed(1)}" height="${dh.toFixed(1)}" fill="#ffffff" stroke="#0f172a" stroke-width="${outerStroke.toFixed(1)}"/>${cells}${internalDoors}${windowsSvg}${entryDoorSvg}${dimensionsSvg}<text x="${(px + pw / 2).toFixed(1)}" y="${Math.min(H - 6, py + ph + 20).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">${escapeXml(t.plotDim(plotW, plotL))}</text>`;
 
-      const compassSvg = `
-        <g transform="translate(${W - 22}, 22)">
-          <circle cx="0" cy="0" r="10" fill="#f8fafc" stroke="#475569" stroke-width="1"/>
-          <polygon points="0,-7 3,2 0,0 -3,2" fill="#dc2626"/>
-          <polygon points="0,7 3,2 0,0 -3,2" fill="#94a3b8"/>
-          <text x="0" y="-12" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0f172a">N</text>
-        </g>
-      `;
-
-      svg.innerHTML = `
-        <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
-        <text x="12" y="16" font-size="9" font-weight="800" fill="#1e293b">${escapeXml(t.floorPlanTag(floors))}</text>
-        <text x="12" y="27" font-size="8.5" font-weight="700" fill="#15803d">${escapeXml(t.plotDim(plotW, plotL))} • ${escapeXml(t.houseDimLine(hw, hl))}</text>
-        ${compassSvg}
-
-        <rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="3" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
-        ${gridLines}
-        ${setbacksSvg}
-
-        <rect x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" width="${dw.toFixed(1)}" height="${dh.toFixed(1)}" fill="#ffffff" stroke="#0f172a" stroke-width="${outerStroke.toFixed(1)}"/>
-        ${cells}
-        ${internalDoors}
-        ${windowsSvg}
-        ${entryDoorSvg}
-        ${dimensionsSvg}
-
-        <text x="${(px + pw / 2).toFixed(1)}" y="${Math.min(H - 6, py + ph + 20).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">
-          ${escapeXml(t.plotDim(plotW, plotL))}
-        </text>
-      `;
-
-      document.getElementById("planCaption").innerText = t.planCaption(
-        plotW, plotL, hw, hl, actualFootprint, expandedRooms.length, floors, sFront, sBack, sLeft, sRight
-      );
+      document.getElementById("planCaption").innerText = t.planCaption(plotW, plotL, hw, hl, actualFootprint, expandedRooms.length, floors, sFront, sBack, sLeft, sRight);
     }
 
     function serializePlanSvg() {
       const svg = document.getElementById("planSvg");
       if (!svg) return "";
-      const serializer = new XMLSerializer();
-      let source = serializer.serializeToString(svg);
-      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
-        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
-      }
+      let source = new XMLSerializer().serializeToString(svg);
+      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
       return source;
     }
 
     function triggerFileDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
@@ -3715,27 +3659,18 @@
       return new Promise((resolve, reject) => {
         const source = serializePlanSvg();
         if (!source) return reject(new Error("Empty SVG"));
-        const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
-        const url = URL.createObjectURL(svgBlob);
+        const url = URL.createObjectURL(new Blob([source], { type: "image/svg+xml;charset=utf-8" }));
         const img = new Image();
         img.onload = function () {
           const canvas = document.createElement("canvas");
-          canvas.width = 380 * scale;
-          canvas.height = 348 * scale;
+          canvas.width = 380 * scale; canvas.height = 348 * scale;
           const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           URL.revokeObjectURL(url);
-          canvas.toBlob(function (pngBlob) {
-            if (pngBlob) resolve(pngBlob);
-            else reject(new Error("Canvas toBlob failed"));
-          }, "image/png");
+          canvas.toBlob(pngBlob => pngBlob ? resolve(pngBlob) : reject(new Error("Canvas toBlob failed")), "image/png");
         };
-        img.onerror = function (err) {
-          URL.revokeObjectURL(url);
-          reject(err);
-        };
+        img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
         img.src = url;
       });
     }
@@ -3744,20 +3679,16 @@
       const t = I18N[currentLang];
       const source = serializePlanSvg();
       if (!source) return;
-      const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
-      triggerFileDownload(blob, "chertezh-doma.svg");
+      triggerFileDownload(new Blob([source], { type: "image/svg+xml;charset=utf-8" }), "chertezh-doma.svg");
       if (tg?.showAlert) tg.showAlert(t.planDownloadedAlert);
     }
 
     async function downloadPlanPng() {
       const t = I18N[currentLang];
       try {
-        const pngBlob = await renderPlanToPngBlob(2);
-        triggerFileDownload(pngBlob, "chertezh-doma.png");
+        triggerFileDownload(await renderPlanToPngBlob(2), "chertezh-doma.png");
         if (tg?.showAlert) tg.showAlert(t.planDownloadedAlert);
-      } catch (e) {
-        alert(t.copyError);
-      }
+      } catch (e) { alert(t.copyError); }
     }
 
     async function copyPlanImage() {
@@ -3774,82 +3705,49 @@
         }
         triggerFileDownload(pngBlob, "chertezh-doma.png");
         alert(t.planExportError);
-      } catch (e) {
-        try {
-          const pngBlob = await renderPlanToPngBlob(2);
-          triggerFileDownload(pngBlob, "chertezh-doma.png");
-          alert(t.planExportError);
-        } catch (err) {
-          alert(t.copyError);
-        }
-      }
+      } catch (e) { alert(t.copyError); }
     }
 
     async function sendPlanToBot() {
       const t = I18N[currentLang];
       const btn = document.getElementById("sendPlanBotBtn");
-      btn.disabled = true;
-      btn.innerText = t.btnSendingPlanBot;
-
+      btn.disabled = true; btn.innerText = t.btnSendingPlanBot;
       try {
         const pngBlob = await renderPlanToPngBlob(2);
         const tgUser = tg?.initDataUnsafe?.user;
-        const clientName = document.getElementById("clientName").value.trim() || tgUser?.first_name || "Telegram User";
-        const clientPhone = document.getElementById("clientPhone").value.trim() || (tgUser?.id ? `tg:${tgUser.id}` : "");
-
         const formData = new FormData();
         formData.append("owner_slug", ownerSlug);
-        formData.append("client_name", clientName);
-        formData.append("client_phone", clientPhone);
+        formData.append("client_name", document.getElementById("clientName").value.trim() || tgUser?.first_name || "Telegram User");
+        formData.append("client_phone", document.getElementById("clientPhone").value.trim() || (tgUser?.id ? `tg:${tgUser.id}` : ""));
         formData.append("tg_user_id", tgUser?.id ? String(tgUser.id) : "");
         formData.append("calc_summary", latestEstimate.text || "");
         formData.append("total_price", String(latestEstimate.total || 0));
         formData.append("plan_png", pngBlob, "chertezh-doma.png");
-
-        const res = await fetch(`${API_BASE}/api/lead`, {
-          method: "POST",
-          body: formData
-        });
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-
-        if (tg?.showAlert) {
-          tg.showAlert(t.sentPlanBotAlert);
-        } else {
-          alert(t.sentPlanBotAlert);
-        }
+        const res = await fetch(`${API_BASE}/api/lead`, { method: "POST", body: formData });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (tg?.showAlert) tg.showAlert(t.sentPlanBotAlert); else alert(t.sentPlanBotAlert);
       } catch (e) {
-        if (tg?.showAlert) {
-          tg.showAlert(t.sendPlanBotError);
-        } else {
-          alert(t.sendPlanBotError);
-        }
+        if (tg?.showAlert) tg.showAlert(t.sendPlanBotError); else alert(t.sendPlanBotError);
       } finally {
-        btn.disabled = false;
-        btn.innerText = I18N[currentLang].btnSendPlanBot;
+        btn.disabled = false; btn.innerText = I18N[currentLang].btnSendPlanBot;
       }
     }
 
     function updateHousePhotoView(hw, hl, floors, wallLabel, roofLabel, floorShortLabel, wallInfo, roofInfo, t) {
-      const img = document.getElementById("housePhotoImg");
-      const cap = document.getElementById("housePhotoCaption");
+      const img = document.getElementById("housePhotoImg"), cap = document.getElementById("housePhotoCaption");
       if (img) {
-        const baseFilter = wallInfo.photoFilter && wallInfo.photoFilter !== "none" ? wallInfo.photoFilter : "";
-        const hue = roofInfo.hueRotate && roofInfo.hueRotate !== "0deg" ? `hue-rotate(${roofInfo.hueRotate})` : "";
-        const floorScale = floors === 2 ? "contrast(1.04) saturate(1.06)" : "";
-        const combined = [baseFilter, hue, floorScale].filter(Boolean).join(" ");
+        const combined = [
+          wallInfo.photoFilter && wallInfo.photoFilter !== "none" ? wallInfo.photoFilter : "",
+          roofInfo.hueRotate && roofInfo.hueRotate !== "0deg" ? `hue-rotate(${roofInfo.hueRotate})` : "",
+          floors === 2 ? "contrast(1.04) saturate(1.06)" : ""
+        ].filter(Boolean).join(" ");
         img.style.filter = combined || "none";
       }
-      if (cap) {
-        cap.textContent = t.housePhotoOverlay(wallLabel, roofLabel, hw, hl, floorShortLabel);
-      }
+      if (cap) cap.textContent = t.housePhotoOverlay(wallLabel, roofLabel, hw, hl, floorShortLabel);
     }
 
     function renderRoomsGallery(expandedRooms, t) {
-      const box = document.getElementById("roomsGallery");
-      box.innerHTML = expandedRooms.map(rm => `
+      document.getElementById("roomsGallery").innerHTML = expandedRooms.map(rm => `
         <div class="room-card" style="background: linear-gradient(135deg, ${rm.color}, #1e293b);">
           <strong>${escapeXml(rm.ordinal ? `${rm.ordinal} • ${rm.title}` : rm.title)}</strong>
           <div>${rm.lengthM} × ${rm.widthM} м • ≈ ${rm.area} м² • ${escapeXml(t.wallShortTag(rm.wallType, rm.wallThickM))}</div>
@@ -3858,128 +3756,58 @@
       `).join("");
     }
 
-    function getSelectedTariff() {
-      return BILLING_PLANS.find(p => p.id === selectedTariffId) || BILLING_PLANS[0];
-    }
-
-    function selectTariff(planId) {
-      selectedTariffId = planId;
-      renderTariffs();
-    }
+    function getSelectedTariff() { return BILLING_PLANS.find(p => p.id === selectedTariffId) || BILLING_PLANS[0]; }
+    function selectTariff(planId) { selectedTariffId = planId; renderTariffs(); }
 
     function renderTariffs() {
-      const listEl = document.getElementById("tariffList");
-      const statusEl = document.getElementById("tariffStatusBox");
-      const btnEl = document.getElementById("payPlanBtn");
+      const listEl = document.getElementById("tariffList"), statusEl = document.getElementById("tariffStatusBox"), btnEl = document.getElementById("payPlanBtn");
       const method = document.getElementById("paymentMethodSel")?.value || "stars";
       if (!listEl || !statusEl || !btnEl) return;
-
       const active = getSelectedTariff();
-
-      listEl.innerHTML = BILLING_PLANS.map(p => {
-        const isSel = p.id === active.id;
-        return `
-          <div class="tariff-card ${isSel ? "active" : ""}" onclick="selectTariff('${p.id}')">
-            <div class="tariff-top">
-              <span>${escapeXml(p.name)}</span>
-              <span class="tariff-price">${p.stars} ⭐ • ${escapeXml(p.fiatText)}</span>
-            </div>
-            <div class="tariff-desc">${escapeXml(p.desc)}</div>
-          </div>
-        `;
-      }).join("");
-
+      listEl.innerHTML = BILLING_PLANS.map(p => `
+        <div class="tariff-card ${p.id === active.id ? "active" : ""}" onclick="selectTariff('${p.id}')">
+          <div class="tariff-top"><span>${escapeXml(p.name)}</span><span class="tariff-price">${p.stars} ⭐ • ${escapeXml(p.fiatText)}</span></div>
+          <div class="tariff-desc">${escapeXml(p.desc)}</div>
+        </div>
+      `).join("");
       statusEl.textContent = `Выбран тариф: «${active.name}» (${active.days} дн.) • ${active.stars} ⭐ / ${active.fiatText}`;
-
-      if (method === "stars") {
-        btnEl.textContent = `⭐ Оплатить ${active.stars} Stars за «${active.name}»`;
-      } else if (method === "bot_invoice") {
-        btnEl.textContent = `🤖 Отправить счёт в бот (${active.stars} ⭐)`;
-      } else {
-        btnEl.textContent = `💳 Запросить реквизиты (${active.fiatText})`;
-      }
+      btnEl.textContent = method === "stars" ? `⭐ Оплатить ${active.stars} Stars за «${active.name}»` : (method === "bot_invoice" ? `🤖 Отправить счёт в бот (${active.stars} ⭐)` : `💳 Запросить реквизиты (${active.fiatText})`);
     }
 
     async function paySelectedTariff() {
-      const plan = getSelectedTariff();
-      const method = document.getElementById("paymentMethodSel")?.value || "stars";
-      const btn = document.getElementById("payPlanBtn");
-      const tgUser = tg?.initDataUnsafe?.user;
-      const clientName = document.getElementById("clientName")?.value.trim() || tgUser?.first_name || "";
-      const clientPhone = document.getElementById("clientPhone")?.value.trim() || "";
-
-      btn.disabled = true;
-      const prevLabel = btn.textContent;
-      btn.textContent = "⏳ Обработка...";
-
-      const payload = {
-        plan_id: plan.id,
-        payment_method: method,
-        owner_slug: ownerSlug,
-        tg_user_id: tgUser?.id || null,
-        client_name: clientName,
-        client_phone: clientPhone
-      };
-
+      const plan = getSelectedTariff(), method = document.getElementById("paymentMethodSel")?.value || "stars";
+      const btn = document.getElementById("payPlanBtn"), tgUser = tg?.initDataUnsafe?.user;
+      btn.disabled = true; const prevLabel = btn.textContent; btn.textContent = "⏳ Обработка...";
+      const payload = { plan_id: plan.id, payment_method: method, owner_slug: ownerSlug, tg_user_id: tgUser?.id || null, client_name: document.getElementById("clientName")?.value.trim() || tgUser?.first_name || "", client_phone: document.getElementById("clientPhone")?.value.trim() || "" };
       try {
         if (method === "stars") {
-          const res = await fetch(`${API_BASE}/api/billing/create-invoice`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
+          const res = await fetch(`${API_BASE}/api/billing/create-invoice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           if (res.ok) {
             const data = await res.json();
             if (data?.invoice_url && tg?.openInvoice) {
-              tg.openInvoice(data.invoice_url, (status) => {
-                if (status === "paid") {
-                  const msg = `✅ Оплата ${plan.stars} ⭐ по тарифу «${plan.name}» выполнена!`;
-                  if (tg?.showAlert) tg.showAlert(msg);
-                  else alert(msg);
-                }
-                btn.disabled = false;
-                btn.textContent = prevLabel;
+              tg.openInvoice(data.invoice_url, status => {
+                if (status === "paid") { const msg = `✅ Оплата ${plan.stars} ⭐ по тарифу «${plan.name}» выполнена!`; if (tg?.showAlert) tg.showAlert(msg); else alert(msg); }
+                btn.disabled = false; btn.textContent = prevLabel;
               });
               return;
             }
           }
         }
-
-        await fetch(`${API_BASE}/api/billing/request-plan`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-
-        if (tg?.sendData) {
-          tg.sendData(JSON.stringify({ action: "billing_request", ...payload }));
-        }
-
-        const doneMsg = method === "manager_transfer"
-          ? `💳 Заявка на реквизиты по тарифу «${plan.name}» (${plan.fiatText}) отправлена!`
-          : `🤖 Счёт / запрос по тарифу «${plan.name}» (${plan.stars} ⭐) отправлен в бот!`;
-
-        if (tg?.showAlert) tg.showAlert(doneMsg);
-        else alert(doneMsg);
+        await fetch(`${API_BASE}/api/billing/request-plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        if (tg?.sendData) tg.sendData(JSON.stringify({ action: "billing_request", ...payload }));
+        const doneMsg = method === "manager_transfer" ? `💳 Заявка на реквизиты по тарифу «${plan.name}» (${plan.fiatText}) отправлена!` : `🤖 Счёт / запрос по тарифу «${plan.name}» (${plan.stars} ⭐) отправлен в бот!`;
+        if (tg?.showAlert) tg.showAlert(doneMsg); else alert(doneMsg);
       } catch (e) {
         const errMsg = "Не удалось связаться с сервером. Проверьте подключение или напишите в бот.";
-        if (tg?.showAlert) tg.showAlert(errMsg);
-        else alert(errMsg);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prevLabel;
-      }
+        if (tg?.showAlert) tg.showAlert(errMsg); else alert(errMsg);
+      } finally { btn.disabled = false; btn.textContent = prevLabel; }
     }
 
     function openSupportChat() {
       const url = supportUrl || "https://t.me/raxmataka1";
-      if (tg?.openTelegramLink && url.includes("t.me/")) {
-        tg.openTelegramLink(url);
-      } else if (tg?.openLink) {
-        tg.openLink(url);
-      } else {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
+      if (tg?.openTelegramLink && url.includes("t.me/")) tg.openTelegramLink(url);
+      else if (tg?.openLink) tg.openLink(url);
+      else window.open(url, "_blank", "noopener,noreferrer");
     }
 
     function escapeXml(s) {
@@ -3987,56 +3815,37 @@
     }
 
     async function writeTextToClipboard(text) {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
       const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
+      ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok = document.execCommand("copy"); document.body.removeChild(ta);
       return ok;
     }
 
     async function copyEstimate() {
       const t = I18N[currentLang];
-      const textToCopy = latestEstimate.text || "";
-      if (!textToCopy) return;
+      if (!latestEstimate.text) return;
       const btn = document.getElementById("copyBtn");
       try {
-        await writeTextToClipboard(textToCopy);
+        await writeTextToClipboard(latestEstimate.text);
         btn.innerText = t.btnCopied;
         setTimeout(() => { btn.innerText = I18N[currentLang].btnCopy; }, 2000);
-        if (tg?.showAlert) {
-          tg.showAlert(t.copiedAlert);
-        }
-      } catch (e) {
-        alert(t.copyError);
-      }
+        if (tg?.showAlert) tg.showAlert(t.copiedAlert);
+      } catch (e) { alert(t.copyError); }
     }
 
-    function printOrSavePdf() {
-      window.print();
-    }
+    function printOrSavePdf() { window.print(); }
 
     async function sendLead() {
       const t = I18N[currentLang];
       const tgUser = tg?.initDataUnsafe?.user;
       const name = document.getElementById("clientName").value.trim() || tgUser?.first_name || "";
       const phone = document.getElementById("clientPhone").value.trim() || (tgUser?.id ? `tg:${tgUser.id}` : "");
-      if (!name || !phone) {
-        alert(t.missingContactAlert);
-        return;
-      }
+      if (!name || !phone) { alert(t.missingContactAlert); return; }
 
       const btn = document.getElementById("sendBtn");
-      btn.disabled = true;
-      btn.innerText = t.btnSending;
+      btn.disabled = true; btn.innerText = t.btnSending;
 
       const payload = {
         owner_slug: ownerSlug,
@@ -4044,31 +3853,21 @@
         client_phone: phone,
         tg_user_id: tgUser?.id || null,
         calc_summary: latestEstimate.text,
-        total_price: latestEstimate.total
+        total_price: latestEstimate.total,
+        project_note: latestEstimate.note || ""
       };
 
       try {
-        await fetch(`${API_BASE}/api/lead`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        await fetch(`${API_BASE}/api/lead`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       } catch (e) {}
 
-      if (tg?.showAlert) {
-        tg.showAlert(t.sentAlert);
-      } else {
-        alert(t.sentAlert);
-      }
-      btn.disabled = false;
-      btn.innerText = I18N[currentLang].btnSend;
+      if (tg?.showAlert) tg.showAlert(t.sentAlert); else alert(t.sentAlert);
+      btn.disabled = false; btn.innerText = I18N[currentLang].btnSend;
     }
 
     if (tg) {
       tg.expand();
-      if (tg.initDataUnsafe?.user?.first_name) {
-        document.getElementById("clientName").value = tg.initDataUnsafe.user.first_name;
-      }
+      if (tg.initDataUnsafe?.user?.first_name) document.getElementById("clientName").value = tg.initDataUnsafe.user.first_name;
       const tgLang = (tg.initDataUnsafe?.user?.language_code || "").toLowerCase();
       if (tgLang.startsWith("uz")) currentLang = "uz";
       else if (tgLang.startsWith("en")) currentLang = "en";
