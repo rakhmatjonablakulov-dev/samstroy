@@ -1,4 +1,3 @@
-import asyncio
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -6,6 +5,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from aiogram import Bot, Dispatcher, Router, F
@@ -18,11 +18,13 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     BufferedInputFile,
+    Update,
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_TG_ID = int(os.getenv("ADMIN_TG_ID", "0") or "0")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://rakhmatjonablakulov-dev.github.io/").strip()
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "").strip()
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN is not set in environment variables")
@@ -233,7 +235,7 @@ async def handle_successful_payment(message: Message) -> None:
         )
 
 
-# --- Единый FastAPI app ---
+# --- Единый FastAPI app (без start_polling) ---
 app = FastAPI(title="SamStroy API + Telegram Bot")
 app.add_middleware(
     CORSMiddleware,
@@ -242,25 +244,37 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-polling_task: Optional[asyncio.Task] = None
-
-
-@app.on_event("startup")
-async def on_startup() -> None:
-    global polling_task
-    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
-
 
 @app.on_event("shutdown")
 async def on_shutdown() -> None:
-    global polling_task
-    if polling_task:
-        polling_task.cancel()
-        try:
-            await polling_task
-        except asyncio.CancelledError:
-            pass
     await bot.session.close()
+
+
+@app.get("/", response_class=HTMLResponse)
+@app.head("/")
+async def root() -> HTMLResponse:
+    return HTMLResponse(
+        f"<html><body><h3>SamStroy API работает</h3>"
+        f"<p><a href='{WEBAPP_URL}'>Открыть Mini App</a></p></body></html>"
+    )
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"ok": True}
+
+
+@app.post("/webhook/telegram")
+async def telegram_webhook(request: Request) -> JSONResponse:
+    if WEBHOOK_SECRET:
+        header_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if header_secret != WEBHOOK_SECRET:
+            raise HTTPException(status_code=403, detail="Invalid secret token")
+
+    payload = await request.json()
+    update = Update.model_validate(payload)
+    await dp.feed_update(bot, update)
+    return JSONResponse({"ok": True})
 
 
 class CreateInvoiceRequest(BaseModel):
