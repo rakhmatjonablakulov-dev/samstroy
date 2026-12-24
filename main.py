@@ -40,6 +40,13 @@ PAYMENT_PROVIDER_TOKEN = os.getenv("PAYMENT_PROVIDER_TOKEN", "")
 CURRENCY = os.getenv("CURRENCY", "XTR")
 FREE_TRIAL_DAYS = 7
 
+DEFAULT_PRICES = {
+    "brick_m3": 16000,
+    "concrete_m3": 24000,
+    "rebar_ton": 85000,
+    "roof_m2": 6500,
+}
+
 TARIFFS = {
     "sub_30": {"title": "Доступ к боту — 30 дней", "days": 30, "amount": 100},
     "sub_90": {"title": "Доступ к боту — 90 дней", "days": 90, "amount": 270},
@@ -100,7 +107,7 @@ async def init_db():
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS leads (
                 id SERIAL PRIMARY KEY,
-                owner_slug VARCHAR(50) REFERENCES owners(slug),
+                owner_slug VARCHAR(50) REFERENCES owners(slug) ON DELETE SET NULL,
                 client_name VARCHAR(150),
                 client_phone VARCHAR(50),
                 tg_user_id BIGINT,
@@ -110,18 +117,49 @@ async def init_db():
             );
         """)
 
-        demo_prices = json.dumps({
-            "brick_m3": 16000,
-            "concrete_m3": 24000,
-            "rebar_ton": 85000,
-            "roof_m2": 6500,
-        })
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_users (
+                tg_user_id BIGINT PRIMARY KEY,
+                username VARCHAR(100),
+                full_name VARCHAR(200),
+                role VARCHAR(30) DEFAULT 'client',
+                first_seen TIMESTAMP DEFAULT NOW(),
+                last_seen TIMESTAMP DEFAULT NOW()
+            );
+        """)
+
+        demo_prices = json.dumps(DEFAULT_PRICES)
         trial_until = now_utc() + timedelta(days=365)
         await conn.execute("""
             INSERT INTO owners (slug, tg_admin_id, company_name, phone, currency, prices, is_active, paid_until)
             VALUES ($1, $2, $3, $4, $5, $6::jsonb, TRUE, $7)
             ON CONFLICT (slug) DO NOTHING;
         """, "demo", SUPER_ADMIN_ID, "Демо Строй Бригада", "+7 700 000 00 00", "KZT", demo_prices, trial_until)
+
+
+async def track_user(message: Message, role: Optional[str] = None):
+    user = message.from_user
+    if not user:
+        return
+    resolved_role = role
+    if not resolved_role:
+        if user.id == SUPER_ADMIN_ID:
+            resolved_role = "super_admin"
+        else:
+            async with db_pool.acquire() as conn:
+                owner = await conn.fetchrow("SELECT 1 FROM owners WHERE tg_admin_id = $1 LIMIT 1", user.id)
+            resolved_role = "owner" if owner else "client"
+
+    async with db_pool.acquire() as conn:
+        await conn.execute("""
+            INSERT INTO bot_users (tg_user_id, username, full_name, role, first_seen, last_seen)
+            VALUES ($1, $2, $3, $4, NOW(), NOW())
+            ON CONFLICT (tg_user_id) DO UPDATE SET
+                username = COALESCE(EXCLUDED.username, bot_users.username),
+                full_name = COALESCE(EXCLUDED.full_name, bot_users.full_name),
+                role = CASE WHEN bot_users.role = 'super_admin' THEN 'super_admin' ELSE EXCLUDED.role END,
+                last_seen = NOW();
+        """, user.id, user.username, user.full_name, resolved_role)
 
 
 async def get_owner_by_admin_id(tg_user_id: int):
@@ -152,8 +190,8 @@ async def extend_owner_subscription(slug: str, days: int) -> datetime:
 def get_super_admin_kb() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="👷 Прорабы и доступ")],
-            [KeyboardButton(text="➕ Добавить прораба (/add_owner)")],
+            [KeyboardButton(text="📊 Статистика"), KeyboardButton(text="👷 Прорабы и доступ")],
+            [KeyboardButton(text="📣 Рассылка"), KeyboardButton(text="➕ Добавить прораба (/add_owner)")],
         ],
         resize_keyboard=True,
     )
@@ -176,19 +214,249 @@ class AddOwnerFSM(StatesGroup):
     company_name = State()
     phone = State()
     currency = State()
+
+
+class EditOwnerPricesFSM(StatesGroup):
+    slug = State()
     prices = State()
+
+
+class BroadcastFSM(StatesGroup):
+    waiting_message = State()
 
 
 class SupportFSM(StatesGroup):
     waiting_message = State()
 
 
+# --- ОТМЕНА СОСТОЯНИЯ ---
+@router.message(Command("cancel"))
+async def cmd_cancel(message: Message, state: FSMContext):
+    await track_user(message)
+    current_state = await state.get_state()
+    if current_state is None:
+        await message.answer("Нет активного действия.")
+        return
+    await state.clear()
+    kb = get_super_admin_kb() if message.from_user.id == SUPER_ADMIN_ID else None
+    await message.answer("Действие отменено.", reply_markup=kb)
+
+
+# --- СТАТИСТИКА СУПЕР-АДМИНА ---
+async def build_stats_text() -> str:
+    current = now_utc()
+    day_ago = current - timedelta(days=1)
+    week_ago = current - timedelta(days=7)
+
+    async with db_pool.acquire() as conn:
+        total_users = await conn.fetchval("SELECT COUNT(*) FROM bot_users") or 0
+        active_users_7d = await conn.fetchval("SELECT COUNT(*) FROM bot_users WHERE last_seen >= $1", week_ago) or 0
+        active_users_24h = await conn.fetchval("SELECT COUNT(*) FROM bot_users WHERE last_seen >= $1", day_ago) or 0
+
+        role_rows = await conn.fetch("SELECT role, COUNT(*) AS cnt FROM bot_users GROUP BY role")
+        roles_map = {r["role"]: r["cnt"] for r in role_rows}
+
+        owners = await conn.fetch("SELECT slug, is_active, paid_until FROM owners WHERE slug != 'demo'")
+        total_owners = len(owners)
+        active_owners = sum(1 for o in owners if o["is_active"])
+        paid_owners = sum(1 for o in owners if o["is_active"] and is_paid_active(o["paid_until"]))
+        expired_owners = sum(1 for o in owners if not is_paid_active(o["paid_until"]))
+
+        leads_total = await conn.fetchval("SELECT COUNT(*) FROM leads") or 0
+        leads_7d = await conn.fetchval("SELECT COUNT(*) FROM leads WHERE created_at >= $1", week_ago) or 0
+        leads_24h = await conn.fetchval("SELECT COUNT(*) FROM leads WHERE created_at >= $1", day_ago) or 0
+        unique_lead_clients = await conn.fetchval(
+            "SELECT COUNT(DISTINCT COALESCE(tg_user_id::text, client_phone)) FROM leads"
+        ) or 0
+
+        sums_rows = await conn.fetch("""
+            SELECT COALESCE(o.currency, '—') AS currency, COUNT(l.id) AS cnt, COALESCE(SUM(l.total_price), 0) AS total
+            FROM leads l
+            LEFT JOIN owners o ON o.slug = l.owner_slug
+            GROUP BY COALESCE(o.currency, '—')
+            ORDER BY total DESC
+        """)
+
+    sums_lines = []
+    for s in sums_rows:
+        sums_lines.append(f"• {html.escape(str(s['currency']))}: {s['cnt']} заяв., ~{float(s['total']):,.0f}")
+    sums_block = "\n".join(sums_lines) if sums_lines else "• Заявок пока нет"
+
+    return (
+        "📊 <b>Статистика платформы</b>\n\n"
+        "👥 <b>Пользователи бота:</b>\n"
+        f"• Всего: <b>{total_users}</b>\n"
+        f"• За 24 часа: <b>{active_users_24h}</b> | За 7 дней: <b>{active_users_7d}</b>\n"
+        f"• Прорабы: <b>{roles_map.get('owner', 0)}</b> | Клиенты: <b>{roles_map.get('client', 0)}</b>\n\n"
+        "👷 <b>Прорабы (без demo):</b>\n"
+        f"• Всего: <b>{total_owners}</b> | Активных: <b>{active_owners}</b>\n"
+        f"• С оплатой: <b>{paid_owners}</b> | Без оплаты/просрочено: <b>{expired_owners}</b>\n\n"
+        "📩 <b>Заявки из калькулятора:</b>\n"
+        f"• Всего: <b>{leads_total}</b> (24ч: <b>{leads_24h}</b>, 7д: <b>{leads_7d}</b>)\n"
+        f"• Уникальных клиентов: <b>{unique_lead_clients}</b>\n\n"
+        f"💰 <b>Объём заявок по валютам:</b>\n{sums_block}"
+    )
+
+
+@router.message(Command("stats"), F.from_user.id == SUPER_ADMIN_ID)
+@router.message(F.text == "📊 Статистика", F.from_user.id == SUPER_ADMIN_ID)
+async def cmd_stats(message: Message, state: FSMContext):
+    await state.clear()
+    await track_user(message, "super_admin")
+    text = await build_stats_text()
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔄 Обновить", callback_data="stats_refresh")],
+    ])
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data == "stats_refresh", F.from_user.id == SUPER_ADMIN_ID)
+async def cb_stats_refresh(callback: CallbackQuery):
+    text = await build_stats_text()
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔄 Обновить", callback_data="stats_refresh")],
+    ])
+    try:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    except Exception:
+        pass
+    await callback.answer("Обновлено")
+
+
+# --- РАССЫЛКА (ОБЩАЯ И ОТДЕЛЬНАЯ) ---
+@router.message(Command("broadcast"), F.from_user.id == SUPER_ADMIN_ID)
+@router.message(F.text == "📣 Рассылка", F.from_user.id == SUPER_ADMIN_ID)
+async def cmd_broadcast(message: Message, state: FSMContext):
+    await state.clear()
+    await track_user(message, "super_admin")
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🌍 Всем пользователям", callback_data="bc_target:all")],
+        [InlineKeyboardButton(text="👷 Всем прорабам", callback_data="bc_target:owners")],
+        [InlineKeyboardButton(text="👤 Только клиентам", callback_data="bc_target:clients")],
+        [InlineKeyboardButton(text="🎯 Конкретному прорабу", callback_data="bc_pick_owner")],
+    ])
+    await message.answer("Выберите аудиторию для рассылки:", reply_markup=kb)
+
+
+@router.callback_query(F.data == "bc_pick_owner", F.from_user.id == SUPER_ADMIN_ID)
+async def cb_bc_pick_owner(callback: CallbackQuery):
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch("SELECT slug, company_name FROM owners WHERE slug != 'demo' ORDER BY slug")
+    if not rows:
+        await callback.answer("Прорабов пока нет", show_alert=True)
+        return
+    buttons = [
+        [InlineKeyboardButton(text=f"✉️ {r['company_name']} ({r['slug']})", callback_data=f"bc_target:owner:{r['slug']}")]
+        for r in rows
+    ]
+    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="bc_back")])
+    await callback.message.edit_text(
+        "Выберите прораба для отдельной отправки:",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data == "bc_back", F.from_user.id == SUPER_ADMIN_ID)
+async def cb_bc_back(callback: CallbackQuery):
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🌍 Всем пользователям", callback_data="bc_target:all")],
+        [InlineKeyboardButton(text="👷 Всем прорабам", callback_data="bc_target:owners")],
+        [InlineKeyboardButton(text="👤 Только клиентам", callback_data="bc_target:clients")],
+        [InlineKeyboardButton(text="🎯 Конкретному прорабу", callback_data="bc_pick_owner")],
+    ])
+    await callback.message.edit_text("Выберите аудиторию для рассылки:", reply_markup=kb)
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("bc_target:"), F.from_user.id == SUPER_ADMIN_ID)
+async def cb_bc_target(callback: CallbackQuery, state: FSMContext):
+    target = callback.data.split(":", 1)[1]
+    label_map = {
+        "all": "ВСЕМ пользователям",
+        "owners": "ВСЕМ прорабам",
+        "clients": "ВСЕМ клиентам",
+    }
+    if target.startswith("owner:"):
+        slug = target.split(":", 1)[1]
+        label = f"прорабу ({slug})"
+    else:
+        label = label_map.get(target, target)
+
+    await state.set_state(BroadcastFSM.waiting_message)
+    await state.update_data(target=target, label=label)
+    await callback.message.answer(
+        f"Отправьте сообщение для рассылки (<b>{html.escape(label)}</b>).\n"
+        "Можно текст, фото, видео или файл.\n\n"
+        "Для отмены: /cancel",
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.message(BroadcastFSM.waiting_message, F.from_user.id == SUPER_ADMIN_ID)
+async def process_broadcast_send(message: Message, state: FSMContext):
+    data = await state.get_data()
+    target = data["target"]
+    label = data["label"]
+    await state.clear()
+
+    recipient_ids = set()
+    async with db_pool.acquire() as conn:
+        if target == "all":
+            rows = await conn.fetch("SELECT tg_user_id FROM bot_users")
+            recipient_ids.update(r["tg_user_id"] for r in rows)
+            own_rows = await conn.fetch("SELECT tg_admin_id FROM owners WHERE slug != 'demo'")
+            recipient_ids.update(r["tg_admin_id"] for r in own_rows)
+        elif target == "owners":
+            own_rows = await conn.fetch("SELECT tg_admin_id FROM owners WHERE slug != 'demo'")
+            recipient_ids.update(r["tg_admin_id"] for r in own_rows)
+            role_rows = await conn.fetch("SELECT tg_user_id FROM bot_users WHERE role = 'owner'")
+            recipient_ids.update(r["tg_user_id"] for r in role_rows)
+        elif target == "clients":
+            rows = await conn.fetch("SELECT tg_user_id FROM bot_users WHERE role = 'client'")
+            recipient_ids.update(r["tg_user_id"] for r in rows)
+        elif target.startswith("owner:"):
+            slug = target.split(":", 1)[1]
+            row = await conn.fetchrow("SELECT tg_admin_id FROM owners WHERE slug = $1", slug)
+            if row:
+                recipient_ids.add(row["tg_admin_id"])
+
+    recipient_ids.discard(SUPER_ADMIN_ID)
+    if not recipient_ids:
+        await message.answer("Получатели для этой аудитории не найдены.", reply_markup=get_super_admin_kb())
+        return
+
+    sent = 0
+    failed = 0
+    for uid in recipient_ids:
+        try:
+            await message.copy_to(chat_id=uid)
+            sent += 1
+            await asyncio.sleep(0.05)
+        except Exception:
+            failed += 1
+
+    await message.answer(
+        f"✅ <b>Рассылка завершена</b> ({html.escape(label)})\n"
+        f"• Отправлено: <b>{sent}</b>\n"
+        f"• Ошибок: <b>{failed}</b>",
+        parse_mode="HTML",
+        reply_markup=get_super_admin_kb(),
+    )
+
+
 # --- ДОБАВЛЕНИЕ ПРОРАБА СУПЕР-АДМИНОМ ---
 @router.message(Command("add_owner"), F.from_user.id == SUPER_ADMIN_ID)
 @router.message(F.text == "➕ Добавить прораба (/add_owner)", F.from_user.id == SUPER_ADMIN_ID)
 async def cmd_add_owner(message: Message, state: FSMContext):
+    await track_user(message, "super_admin")
     await state.set_state(AddOwnerFSM.slug)
-    await message.answer("Введите короткий код (slug) прораба на латинице (например: <code>arman</code>):", parse_mode="HTML")
+    await message.answer(
+        "Введите короткий код (slug) прораба на латинице (например: <code>arman</code>)\n"
+        "Для отмены: /cancel",
+        parse_mode="HTML",
+    )
 
 
 @router.message(AddOwnerFSM.slug)
@@ -225,30 +493,8 @@ async def process_phone(message: Message, state: FSMContext):
 
 @router.message(AddOwnerFSM.currency)
 async def process_currency(message: Message, state: FSMContext):
-    await state.update_data(currency=message.text.strip().upper())
-    await state.set_state(AddOwnerFSM.prices)
-    await message.answer(
-        "Введите 4 цены через пробел:\n"
-        "<code>кладка_м3 бетон_м3 арматура_тонна кровля_м2</code>\n\n"
-        "Пример: <code>16000 24000 85000 6500</code>",
-        parse_mode="HTML",
-    )
-
-
-@router.message(AddOwnerFSM.prices)
-async def process_prices(message: Message, state: FSMContext):
-    parts = message.text.strip().split()
-    if len(parts) != 4 or not all(p.isdigit() for p in parts):
-        await message.answer("Нужно ровно 4 числа через пробел. Попробуйте ещё раз:")
-        return
-
+    currency = message.text.strip().upper()
     data = await state.get_data()
-    prices_dict = {
-        "brick_m3": int(parts[0]),
-        "concrete_m3": int(parts[1]),
-        "rebar_ton": int(parts[2]),
-        "roof_m2": int(parts[3]),
-    }
     trial_until = now_utc() + timedelta(days=FREE_TRIAL_DAYS)
 
     async with db_pool.acquire() as conn:
@@ -260,10 +506,10 @@ async def process_prices(message: Message, state: FSMContext):
                 company_name = EXCLUDED.company_name,
                 phone = EXCLUDED.phone,
                 currency = EXCLUDED.currency,
-                prices = EXCLUDED.prices,
+                prices = COALESCE(owners.prices, EXCLUDED.prices),
                 is_active = TRUE,
                 paid_until = COALESCE(owners.paid_until, EXCLUDED.paid_until);
-        """, data["slug"], data["tg_admin_id"], data["company_name"], data["phone"], data["currency"], json.dumps(prices_dict), trial_until)
+        """, data["slug"], data["tg_admin_id"], data["company_name"], data["phone"], currency, json.dumps(DEFAULT_PRICES), trial_until)
 
     bot_info = await bot.get_me()
     ref_link = f"https://t.me/{bot_info.username}?start={data['slug']}"
@@ -271,13 +517,56 @@ async def process_prices(message: Message, state: FSMContext):
     await message.answer(
         f"✅ <b>Прораб добавлен!</b>\n\n"
         f"Компания: {html.escape(data['company_name'])}\n"
+        f"Валюта: <code>{html.escape(currency)}</code>\n"
         f"Пробный период: {FREE_TRIAL_DAYS} дн.\n"
         f"Персональная ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>",
         parse_mode="HTML",
+        reply_markup=get_super_admin_kb(),
     )
 
 
-# --- УПРАВЛЕНИЕ ПРОРАБАМИ (БЛОКИРОВКА / РАЗБЛОКИРОВКА СУПЕР-АДМИНОМ) ---
+# --- ИЗМЕНЕНИЕ ЦЕН ПРОРАБА СУПЕР-АДМИНОМ ---
+@router.callback_query(F.data.startswith("own_prices:"), F.from_user.id == SUPER_ADMIN_ID)
+async def cb_owner_prices_start(callback: CallbackQuery, state: FSMContext):
+    slug = callback.data.split(":", 1)[1]
+    await state.set_state(EditOwnerPricesFSM.slug)
+    await state.update_data(slug=slug)
+    await state.set_state(EditOwnerPricesFSM.prices)
+    await callback.message.answer(
+        f"Введите 4 цены через пробел для <code>{html.escape(slug)}</code>:\n"
+        "<code>кладка_м3 бетон_м3 арматура_тонна кровля_м2</code>\n\n"
+        "Пример: <code>16000 24000 85000 6500</code>\n"
+        "Для отмены: /cancel",
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.message(EditOwnerPricesFSM.prices)
+async def cb_owner_prices_save(message: Message, state: FSMContext):
+    parts = message.text.strip().split()
+    if len(parts) != 4 or not all(p.isdigit() for p in parts):
+        await message.answer("Нужно ровно 4 числа через пробел. Попробуйте ещё раз или нажмите /cancel:")
+        return
+    data = await state.get_data()
+    slug = data["slug"]
+    prices_dict = {
+        "brick_m3": int(parts[0]),
+        "concrete_m3": int(parts[1]),
+        "rebar_ton": int(parts[2]),
+        "roof_m2": int(parts[3]),
+    }
+    async with db_pool.acquire() as conn:
+        await conn.execute("UPDATE owners SET prices = $1::jsonb WHERE slug = $2", json.dumps(prices_dict), slug)
+    await state.clear()
+    await message.answer(
+        f"✅ Цены для <code>{html.escape(slug)}</code> обновлены.",
+        parse_mode="HTML",
+        reply_markup=get_super_admin_kb(),
+    )
+
+
+# --- УПРАВЛЕНИЕ ПРОРАБАМИ (БЛОКИРОВКА / РАЗБЛОКИРОВКА / ПОДПИСКА / УДАЛЕНИЕ) ---
 async def build_owners_kb() -> InlineKeyboardMarkup:
     async with db_pool.acquire() as conn:
         rows = await conn.fetch("SELECT slug, company_name, is_active, paid_until FROM owners WHERE slug != 'demo' ORDER BY slug")
@@ -291,7 +580,9 @@ async def build_owners_kb() -> InlineKeyboardMarkup:
 
 @router.message(Command("owners"), F.from_user.id == SUPER_ADMIN_ID)
 @router.message(F.text == "👷 Прорабы и доступ", F.from_user.id == SUPER_ADMIN_ID)
-async def cmd_owners_list(message: Message):
+async def cmd_owners_list(message: Message, state: FSMContext):
+    await state.clear()
+    await track_user(message, "super_admin")
     kb = await build_owners_kb()
     if not kb.inline_keyboard:
         await message.answer("Прорабов пока нет. Добавьте через /add_owner.", reply_markup=get_super_admin_kb())
@@ -304,24 +595,59 @@ async def cb_owner_view(callback: CallbackQuery):
     slug = callback.data.split(":", 1)[1]
     async with db_pool.acquire() as conn:
         row = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", slug)
-    if not row:
-        await callback.answer("Не найдено", show_alert=True)
-        return
+        if not row:
+            await callback.answer("Не найдено", show_alert=True)
+            return
+        lead_stats = await conn.fetchrow(
+            "SELECT COUNT(*) AS cnt, COALESCE(SUM(total_price), 0) AS total FROM leads WHERE owner_slug = $1",
+            slug,
+        )
 
     toggle_text = "🚫 Заблокировать" if row["is_active"] else "✅ Разблокировать"
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=toggle_text, callback_data=f"own_toggle:{slug}")],
+        [
+            InlineKeyboardButton(text=toggle_text, callback_data=f"own_toggle:{slug}"),
+            InlineKeyboardButton(text="✉️ Написать", callback_data=f"bc_target:owner:{slug}"),
+        ],
+        [
+            InlineKeyboardButton(text="➕ 30 дн.", callback_data=f"own_ext:{slug}:30"),
+            InlineKeyboardButton(text="➕ 90 дн.", callback_data=f"own_ext:{slug}:90"),
+        ],
+        [
+            InlineKeyboardButton(text="✏️ Цены", callback_data=f"own_prices:{slug}"),
+            InlineKeyboardButton(text="🗑 Удалить", callback_data=f"own_del:{slug}"),
+        ],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="own_back")],
     ])
     await callback.message.edit_text(
         f"<b>{html.escape(row['company_name'])}</b> (<code>{html.escape(row['slug'])}</code>)\n"
-        f"TG ID: <code>{row['tg_admin_id']}</code>\n"
+        f"TG ID: <code>{row['tg_admin_id']}</code> | Тел: <code>{html.escape(row['phone'])}</code>\n"
+        f"Валюта: <code>{html.escape(row['currency'])}</code>\n"
         f"Оплата: {format_paid_status(row['paid_until'])}\n"
-        f"Активен: {'Да 🟢' if row['is_active'] else 'Заблокирован 🔴'}",
+        f"Активен: {'Да 🟢' if row['is_active'] else 'Заблокирован 🔴'}\n"
+        f"Заявок: <b>{lead_stats['cnt']}</b> (~{float(lead_stats['total']):,.0f} {html.escape(row['currency'])})",
         reply_markup=kb,
         parse_mode="HTML",
     )
     await callback.answer()
+
+
+@router.callback_query(F.data.startswith("own_ext:"), F.from_user.id == SUPER_ADMIN_ID)
+async def cb_owner_extend(callback: CallbackQuery):
+    _, slug, days_str = callback.data.split(":", 2)
+    days = int(days_str)
+    new_until = await extend_owner_subscription(slug, days)
+    await callback.answer(f"+{days} дн. (до {new_until.strftime('%d.%m.%Y')})")
+    await cb_owner_view(callback)
+
+
+@router.callback_query(F.data.startswith("own_del:"), F.from_user.id == SUPER_ADMIN_ID)
+async def cb_owner_delete(callback: CallbackQuery):
+    slug = callback.data.split(":", 1)[1]
+    async with db_pool.acquire() as conn:
+        await conn.execute("DELETE FROM owners WHERE slug = $1", slug)
+    await callback.answer("Прораб удалён")
+    await cb_owner_back(callback)
 
 
 @router.callback_query(F.data.startswith("own_toggle:"), F.from_user.id == SUPER_ADMIN_ID)
@@ -354,7 +680,10 @@ async def cb_owner_back(callback: CallbackQuery):
 
 # --- СТАРТ БОТА: ДЛЯ ПРОРАБА-ВЛАДЕЛЬЦА, СУПЕР-АДМИНА И КЛИЕНТОВ (?start=slug) ---
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject):
+async def cmd_start(message: Message, command: CommandObject, state: FSMContext):
+    await state.clear()
+    await track_user(message)
+
     if message.from_user.id == SUPER_ADMIN_ID and not command.args:
         await message.answer("Панель супер-администратора готова.", reply_markup=get_super_admin_kb())
         return
@@ -405,6 +734,7 @@ async def cmd_start(message: Message, command: CommandObject):
 # --- ОПЛАТА ПРОРАБОМ ЗА ПОЛЬЗОВАНИЕ БОТОМ (НА СУПЕР-АДМИНА) ---
 @router.message(F.text == "💳 Оплатить бота")
 async def foreman_pay_menu(message: Message):
+    await track_user(message, "owner")
     owner = await get_owner_by_admin_id(message.from_user.id)
     if not owner:
         await message.answer("Ваш аккаунт не привязан к профилю прораба.")
@@ -472,6 +802,7 @@ async def on_successful_payment(message: Message):
 # --- ТЕХПОДДЕРЖКА (ПРОРАБ <-> СУПЕР-АДМИН) ---
 @router.message(F.text == "🛠 Написать в техподдержку")
 async def start_support(message: Message, state: FSMContext):
+    await track_user(message)
     owner = await get_owner_by_admin_id(message.from_user.id)
     if owner and not owner["is_active"]:
         await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
@@ -589,6 +920,13 @@ async def create_lead(lead: LeadRequest):
             INSERT INTO leads (owner_slug, client_name, client_phone, tg_user_id, calc_summary, total_price)
             VALUES ($1, $2, $3, $4, $5, $6)
         """, lead.owner_slug.lower(), lead.client_name, lead.client_phone, lead.tg_user_id, lead.calc_summary, lead.total_price)
+
+        if lead.tg_user_id:
+            await conn.execute("""
+                INSERT INTO bot_users (tg_user_id, full_name, role, first_seen, last_seen)
+                VALUES ($1, $2, 'client', NOW(), NOW())
+                ON CONFLICT (tg_user_id) DO UPDATE SET last_seen = NOW();
+            """, lead.tg_user_id, lead.client_name)
 
     text = (
         f"🔥 <b>Новая заявка из калькулятора!</b>\n\n"
