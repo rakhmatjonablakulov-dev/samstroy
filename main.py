@@ -85,6 +85,20 @@ def format_paid_status(paid_until: Optional[datetime]) -> str:
     return f"🔴 Просрочено с {paid_until.strftime('%d.%m.%Y')}"
 
 
+def normalize_contact(raw: str, kind: str) -> str:
+    val = raw.strip()
+    if not val or val in {"-", "нет", "skip"}:
+        return ""
+    if kind == "telegram":
+        if val.startswith("http"):
+            return val
+        return "@" + val.lstrip("@")
+    if kind == "whatsapp":
+        digits = "".join(ch for ch in val if ch.isdigit())
+        return f"https://wa.me/{digits}" if digits else val
+    return val
+
+
 # --- БАЗА ДАННЫХ ---
 async def init_db():
     global db_pool
@@ -96,6 +110,8 @@ async def init_db():
                 tg_admin_id BIGINT NOT NULL,
                 company_name VARCHAR(150) NOT NULL,
                 phone VARCHAR(50) NOT NULL,
+                telegram VARCHAR(100) DEFAULT '',
+                whatsapp VARCHAR(150) DEFAULT '',
                 currency VARCHAR(10) DEFAULT 'KZT',
                 prices JSONB NOT NULL,
                 is_active BOOLEAN DEFAULT TRUE,
@@ -103,6 +119,8 @@ async def init_db():
             );
         """)
         await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS paid_until TIMESTAMP;")
+        await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS telegram VARCHAR(100) DEFAULT '';")
+        await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(150) DEFAULT '';")
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS leads (
@@ -131,10 +149,10 @@ async def init_db():
         demo_prices = json.dumps(DEFAULT_PRICES)
         trial_until = now_utc() + timedelta(days=365)
         await conn.execute("""
-            INSERT INTO owners (slug, tg_admin_id, company_name, phone, currency, prices, is_active, paid_until)
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, TRUE, $7)
+            INSERT INTO owners (slug, tg_admin_id, company_name, phone, telegram, whatsapp, currency, prices, is_active, paid_until)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, TRUE, $9)
             ON CONFLICT (slug) DO NOTHING;
-        """, "demo", SUPER_ADMIN_ID, "Демо Строй Бригада", "+7 700 000 00 00", "KZT", demo_prices, trial_until)
+        """, "demo", SUPER_ADMIN_ID, "Демо Строй Бригада", "+7 700 000 00 00", "", "", "KZT", demo_prices, trial_until)
 
 
 async def track_user(message: Message, role: Optional[str] = None):
@@ -213,12 +231,9 @@ class AddOwnerFSM(StatesGroup):
     tg_admin_id = State()
     company_name = State()
     phone = State()
+    telegram = State()
+    whatsapp = State()
     currency = State()
-
-
-class EditOwnerPricesFSM(StatesGroup):
-    slug = State()
-    prices = State()
 
 
 class BroadcastFSM(StatesGroup):
@@ -474,19 +489,35 @@ async def process_admin_id(message: Message, state: FSMContext):
         return
     await state.update_data(tg_admin_id=int(message.text.strip()))
     await state.set_state(AddOwnerFSM.company_name)
-    await message.answer("Введите название бригады или компании (например: <code>Бригада Армана</code>):", parse_mode="HTML")
+    await message.answer("Введите имя прораба или название бригады (например: <code>Бригада Армана</code>):", parse_mode="HTML")
 
 
 @router.message(AddOwnerFSM.company_name)
 async def process_company(message: Message, state: FSMContext):
     await state.update_data(company_name=message.text.strip())
     await state.set_state(AddOwnerFSM.phone)
-    await message.answer("Введите телефон прораба для связи:")
+    await message.answer("Введите номер телефона прораба:")
 
 
 @router.message(AddOwnerFSM.phone)
 async def process_phone(message: Message, state: FSMContext):
     await state.update_data(phone=message.text.strip())
+    await state.set_state(AddOwnerFSM.telegram)
+    await message.answer("Введите Telegram прораба (например: <code>@arman_stroy</code> или <code>-</code>):", parse_mode="HTML")
+
+
+@router.message(AddOwnerFSM.telegram)
+async def process_telegram(message: Message, state: FSMContext):
+    tg_contact = normalize_contact(message.text, "telegram")
+    await state.update_data(telegram=tg_contact)
+    await state.set_state(AddOwnerFSM.whatsapp)
+    await message.answer("Введите WhatsApp прораба (номер или ссылка, или <code>-</code>):", parse_mode="HTML")
+
+
+@router.message(AddOwnerFSM.whatsapp)
+async def process_whatsapp(message: Message, state: FSMContext):
+    wa_contact = normalize_contact(message.text, "whatsapp")
+    await state.update_data(whatsapp=wa_contact)
     await state.set_state(AddOwnerFSM.currency)
     await message.answer("Введите валюту (<code>KZT</code>, <code>UZS</code>, <code>RUB</code> или <code>USD</code>):", parse_mode="HTML")
 
@@ -499,68 +530,59 @@ async def process_currency(message: Message, state: FSMContext):
 
     async with db_pool.acquire() as conn:
         await conn.execute("""
-            INSERT INTO owners (slug, tg_admin_id, company_name, phone, currency, prices, is_active, paid_until)
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, TRUE, $7)
+            INSERT INTO owners (slug, tg_admin_id, company_name, phone, telegram, whatsapp, currency, prices, is_active, paid_until)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, TRUE, $9)
             ON CONFLICT (slug) DO UPDATE SET
                 tg_admin_id = EXCLUDED.tg_admin_id,
                 company_name = EXCLUDED.company_name,
                 phone = EXCLUDED.phone,
+                telegram = EXCLUDED.telegram,
+                whatsapp = EXCLUDED.whatsapp,
                 currency = EXCLUDED.currency,
                 prices = COALESCE(owners.prices, EXCLUDED.prices),
                 is_active = TRUE,
                 paid_until = COALESCE(owners.paid_until, EXCLUDED.paid_until);
-        """, data["slug"], data["tg_admin_id"], data["company_name"], data["phone"], currency, json.dumps(DEFAULT_PRICES), trial_until)
+        """, data["slug"], data["tg_admin_id"], data["company_name"], data["phone"], data["telegram"], data["whatsapp"], currency, json.dumps(DEFAULT_PRICES), trial_until)
 
     bot_info = await bot.get_me()
     ref_link = f"https://t.me/{bot_info.username}?start={data['slug']}"
     await state.clear()
+
+    # Отправляем ссылку сразу прорабу в Telegram
+    foreman_delivered = False
+    foreman_msg = (
+        f"👋 <b>{html.escape(data['company_name'])}</b>, ваш профиль активирован!\n\n"
+        f"Пробный период: <b>{FREE_TRIAL_DAYS} дн.</b> (до <b>{trial_until.strftime('%d.%m.%Y')}</b>)\n"
+        f"Ваша ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>\n\n"
+        f"Нажмите /start, чтобы открыть меню оплаты и техподдержки."
+    )
+    try:
+        await bot.send_message(data["tg_admin_id"], foreman_msg, parse_mode="HTML")
+        foreman_delivered = True
+    except Exception as e:
+        logging.warning(f"Не удалось отправить ссылку прорабу {data['tg_admin_id']}: {e}")
+
+    contacts_lines = [f"• Тел: <code>{html.escape(data['phone'])}</code>"]
+    if data["telegram"]:
+        contacts_lines.append(f"• TG: <code>{html.escape(data['telegram'])}</code>")
+    if data["whatsapp"]:
+        contacts_lines.append(f"• WA: {html.escape(data['whatsapp'])}")
+
+    delivery_status = (
+        "✅ Ссылка уже отправлена прорабу в Telegram."
+        if foreman_delivered
+        else "⚠️ Не удалось отправить в TG (прораб ещё не запускал бота). Перешлите текст ниже:"
+    )
+
     await message.answer(
         f"✅ <b>Прораб добавлен!</b>\n\n"
-        f"Компания: {html.escape(data['company_name'])}\n"
-        f"Валюта: <code>{html.escape(currency)}</code>\n"
-        f"Пробный период: {FREE_TRIAL_DAYS} дн.\n"
-        f"Персональная ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>",
-        parse_mode="HTML",
-        reply_markup=get_super_admin_kb(),
-    )
-
-
-# --- ИЗМЕНЕНИЕ ЦЕН ПРОРАБА СУПЕР-АДМИНОМ ---
-@router.callback_query(F.data.startswith("own_prices:"), F.from_user.id == SUPER_ADMIN_ID)
-async def cb_owner_prices_start(callback: CallbackQuery, state: FSMContext):
-    slug = callback.data.split(":", 1)[1]
-    await state.set_state(EditOwnerPricesFSM.slug)
-    await state.update_data(slug=slug)
-    await state.set_state(EditOwnerPricesFSM.prices)
-    await callback.message.answer(
-        f"Введите 4 цены через пробел для <code>{html.escape(slug)}</code>:\n"
-        "<code>кладка_м3 бетон_м3 арматура_тонна кровля_м2</code>\n\n"
-        "Пример: <code>16000 24000 85000 6500</code>\n"
-        "Для отмены: /cancel",
-        parse_mode="HTML",
-    )
-    await callback.answer()
-
-
-@router.message(EditOwnerPricesFSM.prices)
-async def cb_owner_prices_save(message: Message, state: FSMContext):
-    parts = message.text.strip().split()
-    if len(parts) != 4 or not all(p.isdigit() for p in parts):
-        await message.answer("Нужно ровно 4 числа через пробел. Попробуйте ещё раз или нажмите /cancel:")
-        return
-    data = await state.get_data()
-    slug = data["slug"]
-    prices_dict = {
-        "brick_m3": int(parts[0]),
-        "concrete_m3": int(parts[1]),
-        "rebar_ton": int(parts[2]),
-        "roof_m2": int(parts[3]),
-    }
-    async with db_pool.acquire() as conn:
-        await conn.execute("UPDATE owners SET prices = $1::jsonb WHERE slug = $2", json.dumps(prices_dict), slug)
-    await state.clear()
-    await message.answer(
-        f"✅ Цены для <code>{html.escape(slug)}</code> обновлены.",
+        f"Имя / компания: {html.escape(data['company_name'])}\n"
+        + "\n".join(contacts_lines)
+        + f"\n• Валюта: <code>{html.escape(currency)}</code>\n"
+        f"• Пробный период: {FREE_TRIAL_DAYS} дн.\n\n"
+        f"{delivery_status}\n\n"
+        f"<b>Текст для отправки прорабу:</b>\n"
+        f"<code>{html.escape(ref_link)}</code>",
         parse_mode="HTML",
         reply_markup=get_super_admin_kb(),
     )
@@ -603,6 +625,9 @@ async def cb_owner_view(callback: CallbackQuery):
             slug,
         )
 
+    bot_info = await bot.get_me()
+    ref_link = f"https://t.me/{bot_info.username}?start={row['slug']}"
+
     toggle_text = "🚫 Заблокировать" if row["is_active"] else "✅ Разблокировать"
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [
@@ -613,15 +638,16 @@ async def cb_owner_view(callback: CallbackQuery):
             InlineKeyboardButton(text="➕ 30 дн.", callback_data=f"own_ext:{slug}:30"),
             InlineKeyboardButton(text="➕ 90 дн.", callback_data=f"own_ext:{slug}:90"),
         ],
-        [
-            InlineKeyboardButton(text="✏️ Цены", callback_data=f"own_prices:{slug}"),
-            InlineKeyboardButton(text="🗑 Удалить", callback_data=f"own_del:{slug}"),
-        ],
+        [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"own_del:{slug}")],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="own_back")],
     ])
+    tg_txt = row["telegram"] or "—"
+    wa_txt = row["whatsapp"] or "—"
     await callback.message.edit_text(
         f"<b>{html.escape(row['company_name'])}</b> (<code>{html.escape(row['slug'])}</code>)\n"
         f"TG ID: <code>{row['tg_admin_id']}</code> | Тел: <code>{html.escape(row['phone'])}</code>\n"
+        f"TG: <code>{html.escape(tg_txt)}</code> | WA: {html.escape(wa_txt)}\n"
+        f"Ссылка: <code>{html.escape(ref_link)}</code>\n"
         f"Валюта: <code>{html.escape(row['currency'])}</code>\n"
         f"Оплата: {format_paid_status(row['paid_until'])}\n"
         f"Активен: {'Да 🟢' if row['is_active'] else 'Заблокирован 🔴'}\n"
@@ -696,10 +722,13 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
         if not foreman_owner["is_active"]:
             await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
             return
+        bot_info = await bot.get_me()
+        ref_link = f"https://t.me/{bot_info.username}?start={foreman_owner['slug']}"
         status_txt = format_paid_status(foreman_owner["paid_until"])
         await message.answer(
             f"👋 <b>{html.escape(foreman_owner['company_name'])}</b>\n"
-            f"Статус пользования ботом: {status_txt}",
+            f"Статус пользования ботом: {status_txt}\n"
+            f"Ссылка для клиентов:\n<code>{html.escape(ref_link)}</code>",
             reply_markup=get_foreman_owner_kb(),
             parse_mode="HTML",
         )
@@ -904,6 +933,8 @@ async def get_owner_config(owner: str = "demo"):
             "slug": row["slug"],
             "company_name": row["company_name"],
             "phone": row["phone"],
+            "telegram": row["telegram"],
+            "whatsapp": row["whatsapp"],
             "currency": row["currency"],
             "prices": json.loads(row["prices"]) if isinstance(row["prices"], str) else row["prices"],
         }
