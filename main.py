@@ -3,6 +3,7 @@ import html
 import json
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -112,7 +113,7 @@ async def init_db():
                 phone VARCHAR(50) NOT NULL,
                 telegram VARCHAR(100) DEFAULT '',
                 whatsapp VARCHAR(150) DEFAULT '',
-                currency VARCHAR(10) DEFAULT 'KZT',
+                currency VARCHAR(16) DEFAULT 'KZT',
                 prices JSONB NOT NULL,
                 is_active BOOLEAN DEFAULT TRUE,
                 paid_until TIMESTAMP
@@ -121,6 +122,7 @@ async def init_db():
         await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS paid_until TIMESTAMP;")
         await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS telegram VARCHAR(100) DEFAULT '';")
         await conn.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(150) DEFAULT '';")
+        await conn.execute("ALTER TABLE owners ALTER COLUMN currency TYPE VARCHAR(16);")
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS leads (
@@ -477,6 +479,12 @@ async def cmd_add_owner(message: Message, state: FSMContext):
 @router.message(AddOwnerFSM.slug)
 async def process_slug(message: Message, state: FSMContext):
     slug = message.text.strip().lower()
+    if not re.fullmatch(r"[a-z0-9_-]{2,40}", slug) or slug == "demo":
+        await message.answer(
+            "Slug должен содержать только латиницу, цифры, <code>-</code> или <code>_</code> (2–40 символов) и не быть <code>demo</code>:",
+            parse_mode="HTML",
+        )
+        return
     await state.update_data(slug=slug)
     await state.set_state(AddOwnerFSM.tg_admin_id)
     await message.answer("Введите Telegram ID прораба или группы, куда слать заявки (число):")
@@ -494,14 +502,14 @@ async def process_admin_id(message: Message, state: FSMContext):
 
 @router.message(AddOwnerFSM.company_name)
 async def process_company(message: Message, state: FSMContext):
-    await state.update_data(company_name=message.text.strip())
+    await state.update_data(company_name=message.text.strip()[:140])
     await state.set_state(AddOwnerFSM.phone)
     await message.answer("Введите номер телефона прораба:")
 
 
 @router.message(AddOwnerFSM.phone)
 async def process_phone(message: Message, state: FSMContext):
-    await state.update_data(phone=message.text.strip())
+    await state.update_data(phone=message.text.strip()[:45])
     await state.set_state(AddOwnerFSM.telegram)
     await message.answer("Введите Telegram прораба (например: <code>@arman_stroy</code> или <code>-</code>):", parse_mode="HTML")
 
@@ -509,7 +517,7 @@ async def process_phone(message: Message, state: FSMContext):
 @router.message(AddOwnerFSM.telegram)
 async def process_telegram(message: Message, state: FSMContext):
     tg_contact = normalize_contact(message.text, "telegram")
-    await state.update_data(telegram=tg_contact)
+    await state.update_data(telegram=tg_contact[:95])
     await state.set_state(AddOwnerFSM.whatsapp)
     await message.answer("Введите WhatsApp прораба (номер или ссылка, или <code>-</code>):", parse_mode="HTML")
 
@@ -517,7 +525,7 @@ async def process_telegram(message: Message, state: FSMContext):
 @router.message(AddOwnerFSM.whatsapp)
 async def process_whatsapp(message: Message, state: FSMContext):
     wa_contact = normalize_contact(message.text, "whatsapp")
-    await state.update_data(whatsapp=wa_contact)
+    await state.update_data(whatsapp=wa_contact[:145])
     await state.set_state(AddOwnerFSM.currency)
     await message.answer("Введите валюту (<code>KZT</code>, <code>UZS</code>, <code>RUB</code> или <code>USD</code>):", parse_mode="HTML")
 
@@ -525,6 +533,13 @@ async def process_whatsapp(message: Message, state: FSMContext):
 @router.message(AddOwnerFSM.currency)
 async def process_currency(message: Message, state: FSMContext):
     currency = message.text.strip().upper()
+    if not re.fullmatch(r"[A-Z]{3,5}", currency):
+        await message.answer(
+            "Неверный формат валюты. Введите код из 3–5 букв латиницы (например: <code>KZT</code>, <code>UZS</code>, <code>RUB</code>, <code>USD</code>):",
+            parse_mode="HTML",
+        )
+        return
+
     data = await state.get_data()
     trial_until = now_utc() + timedelta(days=FREE_TRIAL_DAYS)
 
@@ -546,6 +561,9 @@ async def process_currency(message: Message, state: FSMContext):
 
     bot_info = await bot.get_me()
     ref_link = f"https://t.me/{bot_info.username}?start={data['slug']}"
+    base_web = WEBAPP_URL.rstrip("/")
+    project_link = f"{base_web}/?owner={data['slug']}"
+    demo_link = f"{base_web}/?owner=demo"
     await state.clear()
 
     # Отправляем ссылку сразу прорабу в Telegram
@@ -582,7 +600,11 @@ async def process_currency(message: Message, state: FSMContext):
         f"• Пробный период: {FREE_TRIAL_DAYS} дн.\n\n"
         f"{delivery_status}\n\n"
         f"<b>Текст для отправки прорабу:</b>\n"
-        f"<code>{html.escape(ref_link)}</code>",
+        f"<code>{html.escape(ref_link)}</code>\n\n"
+        f"<b>Калькулятор прораба (samstroy):</b>\n"
+        f"<code>{html.escape(project_link)}</code>\n"
+        f"<b>Проект samstroy (демо):</b>\n"
+        f"<code>{html.escape(demo_link)}</code>",
         parse_mode="HTML",
         reply_markup=get_super_admin_kb(),
     )
@@ -670,6 +692,9 @@ async def cb_owner_extend(callback: CallbackQuery):
 @router.callback_query(F.data.startswith("own_del:"), F.from_user.id == SUPER_ADMIN_ID)
 async def cb_owner_delete(callback: CallbackQuery):
     slug = callback.data.split(":", 1)[1]
+    if slug == "demo":
+        await callback.answer("Нельзя удалить demo", show_alert=True)
+        return
     async with db_pool.acquire() as conn:
         await conn.execute("DELETE FROM owners WHERE slug = $1", slug)
     await callback.answer("Прораб удалён")
