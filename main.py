@@ -25,7 +25,7 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
     WebAppInfo,
 )
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -35,6 +35,9 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "ВСТАВЬ_СВОЙ_ТОКЕН_БОТА")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:pass@host:5432/dbname")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://samstroy.onrender.com")
 SUPER_ADMIN_ID = int(os.getenv("SUPER_ADMIN_ID", "123456789"))
+
+WEBHOOK_PATH = os.getenv("WEBHOOK_PATH", "/webhook/telegram")
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
 
 # Оплата от прорабов супер-админу (Telegram Stars = "XTR", provider_token = "")
 PAYMENT_PROVIDER_TOKEN = os.getenv("PAYMENT_PROVIDER_TOKEN", "")
@@ -100,10 +103,22 @@ def normalize_contact(raw: str, kind: str) -> str:
     return val
 
 
-# --- БАЗА ДАННЫХ ---
+def build_webhook_url() -> str:
+    base_web = WEBAPP_URL.rstrip("/")
+    path = WEBHOOK_PATH if WEBHOOK_PATH.startswith("/") else f"/{WEBHOOK_PATH}"
+    return f"{base_web}{path}"
+
+
+# --- БАЗА ДАННЫХ (SUPABASE POSTGRESQL) ---
 async def init_db():
     global db_pool
-    db_pool = await asyncpg.create_pool(DATABASE_URL)
+    db_pool = await asyncpg.create_pool(
+        DATABASE_URL,
+        ssl="require",
+        min_size=1,
+        max_size=5,
+        statement_cache_size=0,
+    )
     async with db_pool.acquire() as conn:
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS owners (
@@ -566,7 +581,6 @@ async def process_currency(message: Message, state: FSMContext):
     demo_link = f"{base_web}/?owner=demo"
     await state.clear()
 
-    # Отправляем ссылку сразу прорабу в Telegram
     foreman_delivered = False
     foreman_msg = (
         f"👋 <b>{html.escape(data['company_name'])}</b>, ваш профиль активирован!\n\n"
@@ -610,7 +624,7 @@ async def process_currency(message: Message, state: FSMContext):
     )
 
 
-# --- УПРАВЛЕНИЕ ПРОРАБАМИ (БЛОКИРОВКА / РАЗБЛОКИРОВКА / ПОДПИСКА / УДАЛЕНИЕ) ---
+# --- УПРАВЛЕНИЕ ПРОРАБАМИ ---
 async def build_owners_kb() -> InlineKeyboardMarkup:
     async with db_pool.acquire() as conn:
         rows = await conn.fetch("SELECT slug, company_name, is_active, paid_until FROM owners WHERE slug != 'demo' ORDER BY slug")
@@ -729,7 +743,7 @@ async def cb_owner_back(callback: CallbackQuery):
     await callback.answer()
 
 
-# --- СТАРТ БОТА: ДЛЯ ПРОРАБА-ВЛАДЕЛЬЦА, СУПЕР-АДМИНА И КЛИЕНТОВ (?start=slug) ---
+# --- СТАРТ БОТА ---
 @router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext):
     await state.clear()
@@ -742,7 +756,6 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
     owner_slug = (command.args or "").strip().lower()
     foreman_owner = await get_owner_by_admin_id(message.from_user.id)
 
-    # Если зашёл сам прораб (владелец аккаунта) без клиентской ссылки
     if foreman_owner and not owner_slug:
         if not foreman_owner["is_active"]:
             await message.answer("⛔ Ваш доступ к боту заблокирован администратором.")
@@ -759,7 +772,6 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
         )
         return
 
-    # Клиентский вход по ссылке ?start=slug или демо
     target_slug = owner_slug or "demo"
     async with db_pool.acquire() as conn:
         owner = await conn.fetchrow("SELECT * FROM owners WHERE slug = $1", target_slug)
@@ -785,7 +797,7 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
     )
 
 
-# --- ОПЛАТА ПРОРАБОМ ЗА ПОЛЬЗОВАНИЕ БОТОМ (НА СУПЕР-АДМИНА) ---
+# --- ОПЛАТА ПРОРАБОМ ---
 @router.message(F.text == "💳 Оплатить бота")
 async def foreman_pay_menu(message: Message):
     await track_user(message, "owner")
@@ -853,7 +865,7 @@ async def on_successful_payment(message: Message):
     )
 
 
-# --- ТЕХПОДДЕРЖКА (ПРОРАБ <-> СУПЕР-АДМИН) ---
+# --- ТЕХПОДДЕРЖКА ---
 @router.message(F.text == "🛠 Написать в техподдержку")
 async def start_support(message: Message, state: FSMContext):
     await track_user(message)
@@ -896,19 +908,20 @@ async def reply_support_message(message: Message):
             return
 
 
-# --- FASTAPI ПРИЛОЖЕНИЕ И МОДЕЛИ ---
+# --- FASTAPI ПРИЛОЖЕНИЕ (WEBHOOK + SUPABASE) ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    polling_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+    webhook_url = build_webhook_url()
+    await bot.set_webhook(
+        url=webhook_url,
+        secret_token=WEBHOOK_SECRET or None,
+        drop_pending_updates=False,
+    )
+    logging.info("Webhook установлен: %s", webhook_url)
     try:
         yield
     finally:
-        polling_task.cancel()
-        try:
-            await polling_task
-        except asyncio.CancelledError:
-            pass
         await bot.session.close()
         if db_pool:
             await db_pool.close()
@@ -931,6 +944,28 @@ class LeadRequest(BaseModel):
     tg_user_id: Optional[int] = None
     calc_summary: str
     total_price: float
+
+
+@app.post(WEBHOOK_PATH)
+async def telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: Optional[str] = Header(default=None),
+):
+    if WEBHOOK_SECRET and x_telegram_bot_api_secret_token != WEBHOOK_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid webhook secret")
+
+    data = await request.json()
+    await dp.feed_raw_update(bot, data)
+    return {"ok": True}
+
+
+@app.get("/health")
+async def health_check():
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="DB pool not initialized")
+    async with db_pool.acquire() as conn:
+        await conn.fetchval("SELECT 1")
+    return {"status": "ok"}
 
 
 @app.get("/")
